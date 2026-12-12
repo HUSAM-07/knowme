@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react'
 import { api, HttpError, type User } from '../api'
 import { useSession } from '../session'
 import { useRouter } from '../router'
+import { setThemePref, useThemePref, type ThemePref } from '../theme'
+
+const THEMES: [ThemePref, string, string][] = [['system', 'System', 'sys'], ['light', 'Light', 'lt'], ['dark', 'Dark', 'dk']]
 
 type Token = { id: string; name: string; prefix: string; created_at: number; last_used_at: number | null }
 
 export function Settings() {
   const { user, setUser, toast } = useSession()
   const { go } = useRouter()
+  const theme = useThemePref()
   const [name, setName] = useState(user?.name ?? '')
   const [tokens, setTokens] = useState<Token[]>([])
   const [fresh, setFresh] = useState<string | null>(null)
@@ -36,6 +40,16 @@ export function Settings() {
             <label className="field"><span>Email</span><input value={user?.email ?? ''} disabled /></label>
           </div>
           <button className="btn ghost sm" onClick={async () => { await api('/api/auth/logout', { method: 'POST', json: {} }); setUser(null); go('/') }}>Sign out</button>
+        </section>
+        <section className="panel">
+          <h3 style={{ margin: '0 0 4px' }}>Appearance</h3>
+          <p id="theme-help" style={{ margin: '0 0 14px', color: 'var(--muted)', fontSize: 14.5 }}>System follows your device's light or dark setting. Saved on this device.</p>
+          <fieldset className="seg" aria-describedby="theme-help">
+            <legend>Theme</legend>
+            {THEMES.map(([v, label, cls]) => (
+              <label key={v}><input type="radio" name="theme" value={v} checked={theme === v} onChange={() => setThemePref(v)} /><i className={cls} aria-hidden="true" />{label}</label>
+            ))}
+          </fieldset>
         </section>
         <section className="panel">
           <h3 style={{ margin: '0 0 4px' }}>Weekly summary</h3>

@@ -49,7 +49,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
         <Logo />
         <h2>{signup ? 'Two minutes to a better first impression.' : 'Welcome back.'}</h2>
         <Garden rows={120} />
-        <PixelEdge color="#FFFFFF" side="bottom" seed={13} />
+        <PixelEdge color="currentColor" side="bottom" seed={13} />
         <small>Free while in beta · No card on file</small>
       </aside>
       <div className="auth-form">

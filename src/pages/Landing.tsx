@@ -6,6 +6,7 @@ import { HeroDemo } from '../hero/HeroDemo'
 import { Wordmark, Mark, PixelEdge, GlyphArt, Garden } from '../components/Brand'
 import { DITHER_ICONS, type DitherIconName } from '../components/DitherIcons'
 import { useSession } from '../session'
+import { api } from '../api'
 import { ACCENTS, ACCENT_IDS, SAMPLE, type CardContent, type Design } from '../../shared/card'
 
 const PEOPLE: CardContent[] = [
@@ -30,10 +31,27 @@ const MARQUEE: { c: CardContent; d: Design }[] = [
   { c: PEOPLE[3]!, d: { accent: 'sky', showQr: true } },
 ]
 
-const CTA = ({ big, light, label = 'Make your card' }: { big?: boolean; light?: boolean; label?: string }) => {
+// The primary action depends on who is looking: a stranger makes a card, someone signed in
+// without one creates their first, and someone with cards goes back to them.
+type Next = { to: string; label: string; ready: boolean }
+function useNextStep(): Next {
   const { user } = useSession()
-  return <Link to={user ? '/app/new' : '/signup'} className={`btn ${big ? 'lg' : ''} ${light ? 'light' : ''}`}>{label} <span className="arr">→</span></Link>
+  const [cards, setCards] = useState<number | null>(null)
+  useEffect(() => {
+    if (!user) { setCards(null); return }
+    let live = true
+    api<{ cards: unknown[] }>('/api/cards').then(r => { if (live) setCards(r.cards.length) }, () => { if (live) setCards(0) })
+    return () => { live = false }
+  }, [user])
+  if (!user) return { to: '/signup', label: 'Make your card', ready: true }
+  if (cards === null) return { to: '/app', label: 'View your cards', ready: false }
+  return cards > 0 ? { to: '/app', label: 'View your cards', ready: true } : { to: '/app/new', label: 'Create a card now', ready: true }
 }
+
+// Until a signed-in visitor's card count arrives the button holds its place unseen, so it never
+// shows one label and then swaps to another.
+const CTA = ({ next, big, light }: { next: Next; big?: boolean; light?: boolean }) =>
+  <Link to={next.to} className={`btn ${big ? 'lg' : ''} ${light ? 'light' : ''}`} style={next.ready ? undefined : { visibility: 'hidden' }}>{next.label} <span className="arr">→</span></Link>
 
 const STEPS = [
   { t: 'Fill in the basics', d: 'Name, title, a line about what you do, and where people should find you. Add links if you like; skip anything you do not want on the card.' },
@@ -102,6 +120,9 @@ const FAQ = [
 ]
 
 export function Landing() {
+  const { user } = useSession()
+  const next = useNextStep()
+  const account = user ? <Link to="/app">Your cards</Link> : <Link to="/login">Sign in</Link>
   const [scrolled, setScrolled] = useState(false)
   useEffect(() => {
     const on = () => setScrolled(scrollY > 10)
@@ -113,19 +134,19 @@ export function Landing() {
     <>
       <header className="nav" data-scrolled={scrolled || undefined}>
         <Logo />
-        <nav className="nav-links"><a href="#how">How it works</a><a href="#qr">QR</a><a href="#agents">For agents</a><a href="#faq">FAQ</a><Link to="/login">Sign in</Link></nav>
-        <CTA />
+        <nav className="nav-links"><a href="#how">How it works</a><a href="#qr">QR</a><a href="#agents">For agents</a><a href="#faq">FAQ</a>{account}</nav>
+        <CTA next={next} />
       </header>
 
       <section className="hero">
         <span className="eyebrow">Business cards for Apple Wallet</span>
         <h1 className="display">Be easy to know.</h1>
         <p className="lede">One card with your name, your links and a QR code. It lives in your Wallet and never goes out of date.</p>
-        <div className="ctas"><CTA big /><a className="btn lg ghost" href="#how">How it works</a></div>
+        <div className="ctas"><CTA next={next} big /><a className="btn lg ghost" href="#how">How it works</a></div>
         <div className="sub">Free in beta · Works with any phone camera · No app on their side</div>
         <div className="hero-garden">
           <Garden />
-          <PixelEdge className="t" color="#FFFFFF" side="bottom" seed={11} />
+          <PixelEdge className="t" color="currentColor" side="bottom" seed={11} />
           <PixelEdge className="b" color="#B7DCF7" side="top" seed={4} />
         </div>
       </section>
@@ -223,14 +244,14 @@ export function Landing() {
         <div className="band-body">
           <Mark color="#FFFFFF" className="final-mark" />
           <h2 className="display">Meet once. Stay easy to find.</h2>
-          <CTA big light />
+          <CTA next={next} big light />
           <GlyphArt scene="bloom" tone="onColor" cols={34} rows={26} className="final-bloom" title="A bloom drawn in glyph cells" />
         </div>
       </section>
       <footer className="foot">
-        <Wordmark />
+        <Wordmark className="themed" />
         <span>© {new Date().getFullYear()} knowme · a shipwith.si product</span>
-        <nav><a href="/llms.txt">llms.txt</a><a href="/openapi.json">API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><Link to="/login">Sign in</Link></nav>
+        <nav><a href="/llms.txt">llms.txt</a><a href="/openapi.json">API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>{account}</nav>
       </footer>
     </>
   )

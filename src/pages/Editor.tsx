@@ -164,7 +164,7 @@ export function Editor({ id }: { id?: string }) {
             <section className="panel publish-box">
               <div className="field" style={{ margin: 0 }}><span>Your address</span>
                 <div className="prefix"><span>knowme.shipwith.si/c/</span><input value={draft.slug} placeholder={slugHint} onChange={e => setDraft({ ...draft, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '') })} /></div>
-                {slugState && <small style={{ color: slugState.ok ? 'var(--cobalt)' : 'var(--danger)' }}>{slugState.ok ? 'Available' : slugState.reason}</small>}
+                {slugState && <small style={{ color: slugState.ok ? 'var(--accent)' : 'var(--danger)' }}>{slugState.ok ? 'Available' : slugState.reason}</small>}
               </div>
               <div className="field" style={{ margin: 0 }}><span>When someone scans your QR</span>
                 <div className="mode-cards">

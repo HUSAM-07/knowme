@@ -4,6 +4,9 @@ import { esc, renderCardSVG } from '../shared/card'
 import type { Card } from './cards'
 import { icon as brandIcon, mark, pixelEdge, BRAND } from '../shared/brand'
 
+// Same rule as the app (src/theme.ts): a saved choice wins, otherwise follow the device.
+const THEME_SCRIPT = `<script>try{var p=localStorage.getItem('knowme:theme'),d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=d?'dark':'light';if(p)document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=d?'#111111':'#FFFFFF'})}catch(e){}</script>`
+
 export const FONT_LINK =
   '<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>' +
   '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Inter+Tight:wght@400;500&family=Newsreader:opsz,wght@6..72,300&display=swap" rel="stylesheet">'
@@ -44,12 +47,13 @@ export function cardPage(card: Card, origin: string, { owner, walletReady }: { o
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(c.name)}${role ? ` · ${esc(role)}` : ''}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${origin}/brand/og.png">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="${BRAND.paper}" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)">
+${THEME_SCRIPT}
 ${FONT_LINK}
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
 <style>
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-:root{color-scheme:light dark;--bg:${BRAND.paper};--ink:${BRAND.ink};--soft:${BRAND.inkSoft};--line:${BRAND.line};--tile:${BRAND.sky};--accent:${BRAND.cobalt};--focus:${BRAND.cobalt}}
-@media (prefers-color-scheme:dark){:root{--bg:#111111;--ink:#F2F2F0;--soft:#A3A3A0;--line:#2E2E2C;--tile:#16233B;--accent:${BRAND.blue};--focus:${BRAND.sky}}}
+:root{color-scheme:light;--bg:${BRAND.paper};--ink:${BRAND.ink};--soft:${BRAND.inkSoft};--line:${BRAND.line};--tile:${BRAND.sky};--accent:${BRAND.cobalt};--focus:${BRAND.cobalt}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#111111;--ink:#F2F2F0;--soft:#A3A3A0;--line:#2E2E2C;--tile:#16233B;--accent:${BRAND.blue};--focus:${BRAND.sky}}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.005em;min-height:100dvh;-webkit-font-smoothing:antialiased}
 main{position:relative;max-width:560px;margin:0 auto;padding:0 0 40px}
 .tile{background:var(--tile);padding:clamp(22px,7vw,40px) clamp(18px,6vw,34px) 18px}
@@ -110,8 +114,8 @@ document.querySelectorAll('[data-k="click"]').forEach(a=>a.addEventListener('cli
 }
 
 export function notFoundPage(origin: string) {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Card not found · knowme</title><meta name="robots" content="noindex"><meta name="description" content="This knowme card was unpublished or never existed."><meta name="color-scheme" content="light dark"><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">${FONT_LINK}
-<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:${BRAND.paper};color:${BRAND.ink};font:15px/1.5 Inter,sans-serif;text-align:center;padding:24px}.mk{width:24px;margin:0 auto 26px}.mk svg{width:100%;display:block}h1{font:300 56px/.95 Newsreader,serif;letter-spacing:-.02em;margin:0 0 12px}p{color:${BRAND.inkSoft};margin:0}a{display:inline-flex;align-items:center;height:44px;margin-top:26px;padding:0 20px;background:${BRAND.ink};color:${BRAND.paper};font:500 12px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-decoration:none}a:hover{background:${BRAND.cobalt};color:${BRAND.paper}}@media (prefers-color-scheme:dark){body{background:#111111;color:#F2F2F0}p{color:#A3A3A0}a{background:#F2F2F0;color:#111111}.mk path{fill:${BRAND.sky}}}</style></head>
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Card not found · knowme</title><meta name="robots" content="noindex"><meta name="description" content="This knowme card was unpublished or never existed."><meta name="color-scheme" content="light dark">${THEME_SCRIPT}<link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">${FONT_LINK}
+<style>body{margin:0;min-height:100dvh;display:grid;place-items:center;background:${BRAND.paper};color:${BRAND.ink};font:15px/1.5 Inter,sans-serif;text-align:center;padding:24px}.mk{width:24px;margin:0 auto 26px}.mk svg{width:100%;display:block}h1{font:300 56px/.95 Newsreader,serif;letter-spacing:-.02em;margin:0 0 12px}p{color:${BRAND.inkSoft};margin:0}a{display:inline-flex;align-items:center;height:44px;margin-top:26px;padding:0 20px;background:${BRAND.ink};color:${BRAND.paper};font:500 12px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-decoration:none}a:hover{background:${BRAND.cobalt};color:${BRAND.paper}}[data-theme=dark] body{background:#111111;color:#F2F2F0}[data-theme=dark] p{color:#A3A3A0}[data-theme=dark] a{background:#F2F2F0;color:#111111}[data-theme=dark] .mk path{fill:${BRAND.sky}}</style></head>
 <body><div><div class="mk">${mark()}</div><h1>No card here.</h1><p>This card was unpublished or never existed.</p><a href="${origin}/">Make your own card <span aria-hidden="true">→</span></a></div></body></html>`
 }
 
