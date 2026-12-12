@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { api, HttpError, type Card, type Stats } from '../api'
 import { useRouter } from '../router'
 import { useSession } from '../session'
 import { CardArt } from '../components/CardArt'
 import { DitherCardIcon, DitherGlobeIcon, DitherQrIcon, DitherScanIcon, DitherShareIcon, DitherUserIcon, DitherViewsIcon, DitherWalletIcon } from '../components/DitherIcons'
-import { ACCENTS, ACCENT_IDS, DEFAULT_DESIGN, slugify, SAMPLE, type CardContent, type Design } from '../../shared/card'
+import { ACCENTS, ACCENT_IDS, LAYOUTS, LAYOUT_IDS, DEFAULT_DESIGN, slugify, SAMPLE, type CardContent, type Design } from '../../shared/card'
 
 type Step = 'details' | 'publish'
 type Draft = { content: CardContent; design: Design; slug: string; mode: 'page' | 'link'; link_url: string; published: boolean }
@@ -144,6 +144,17 @@ export function Editor({ id }: { id?: string }) {
                     </div>
                   ))}
                   {links.length < 6 && <button className="btn ghost sm" style={{ justifySelf: 'start' }} onClick={() => setC({ links: [...links, { label: '', url: '' }] })}>Add a link</button>}
+                </div>
+              </div>
+              <div className="field"><span>Design</span>
+                <div className="layouts" role="radiogroup" aria-label="Design">
+                  {LAYOUT_IDS.map(k => (
+                    <button key={k} role="radio" aria-checked={draft.design.layout === k} data-on={draft.design.layout === k || undefined} onClick={() => setD({ layout: k })}
+                      style={{ '--f': ACCENTS[draft.design.accent].field } as CSSProperties}>
+                      <i className={`lay lay-${k}`} aria-hidden="true"><b /></i>
+                      <span><b>{LAYOUTS[k].label}</b><small>{LAYOUTS[k].note}</small></span>
+                    </button>
+                  ))}
                 </div>
               </div>
               <div className="field"><span>Card colour</span>

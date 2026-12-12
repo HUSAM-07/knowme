@@ -1,6 +1,6 @@
 // A stateless MCP server (Streamable HTTP, JSON responses) at POST /mcp.
 // Authenticate with "Authorization: Bearer km_..." — the same tokens the REST API uses.
-import { ACCENT_IDS, renderCardSVG } from '../shared/card'
+import { ACCENT_IDS, LAYOUT_IDS, renderCardSVG } from '../shared/card'
 import { ApiError, cardStats, checkSlug, createCard, deleteCard, getOwnedCard, listCards, toCard, updateCard } from './cards'
 import type { Env, User } from './env'
 
@@ -19,8 +19,9 @@ const contentSchema = {
 }
 const designSchema = {
   type: 'object',
-  description: 'knowme has one card design: white paper, the name in a light serif, and a colour field with a pixel edge. The card has one side, the same one the Wallet pass shows. You choose the field colour and whether it shows the QR.',
+  description: 'knowme has two card designs, both a long horizontal card with the QR large at the right. field: one colour edge to edge, the code on a white plate. ticket: a cream body with a colour band, and an ink stub that holds the code. You choose the design, the field colour and whether it shows the QR.',
   properties: {
+    layout: { type: 'string', enum: [...LAYOUT_IDS], description: 'Card design. Default field.' },
     accent: { type: 'string', enum: [...ACCENT_IDS], description: 'Field colour. Default cobalt.' },
     showQr: { type: 'boolean', description: 'QR code on the card. Default true.' },
   },

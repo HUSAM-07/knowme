@@ -1,19 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Card, Stats } from '../api'
-import { ACCENTS } from '../../shared/card'
+import { H as CARD_H, W as CARD_W } from '../../shared/card'
 import { CardArt } from './CardArt'
 import { Wordmark } from './Brand'
 import { DitherEditIcon, DitherGlobeIcon } from './DitherIcons'
 import { useRouter } from '../router'
 
 // The dashboard's cards as a leather wallet. One card is out on top; the rest are tucked into the
-// pocket with their colour fields showing. Tap the pocket and every card rises out into a stack;
+// pocket with their tops showing. Tap the pocket and every card rises out into a stack;
 // tap one and it springs to the top while the others drop back in (the motion of Apple Wallet).
 // Positions are computed here and animated by CSS transitions on transform.
 
 type Mode = { kind: 'select'; id: string } | { kind: 'fan' }
 
-const RATIO = 600 / 1050 // card height / width
+const RATIO = CARD_H / CARD_W // card height / width
 const DUR = 560 // ms, one move
 
 export function WalletStack({ cards, stats }: { cards: Card[]; stats: Record<string, Stats> }) {
@@ -41,7 +41,7 @@ export function WalletStack({ cards, stats }: { cards: Card[]; stats: Record<str
   // Geometry, all in proportion to the width so it holds from phone to desktop.
   const n = cards.length
   const h = w * RATIO
-  const peek = w * 0.155 // how much of each card shows in the fanned stack: its field and edge
+  const peek = w * 0.2 // how much of each card shows in the fanned stack: the mark and the name
   const step = w * 0.034 // offset between tucked cards
   const rise = w * 0.06 // how far the front tucked card stands above the pocket
   const gap = w * 0.06
@@ -93,10 +93,9 @@ export function WalletStack({ cards, stats }: { cards: Card[]; stats: Record<str
             const out = isOut(c.id)
             const label = mode.kind === 'select' && mode.id === c.id ? `Edit ${c.content.name}` : `Show ${c.content.name}`
             return (
-              <button key={c.id} type="button" className="wcard" data-out={out || undefined} style={{ ...place(c, i), color: ACCENTS[c.design.accent].on, height: h }}
+              <button key={c.id} type="button" className="wcard" data-out={out || undefined} style={{ ...place(c, i), height: h }}
                 onClick={() => (out ? pick(c) : fan())} aria-label={out ? label : undefined} aria-hidden={out ? undefined : true} tabIndex={out ? 0 : -1}>
                 <CardArt className="wcard-art" content={c.content} design={c.design} qrUrl={c.urls.qr_target} />
-                <span className="wcard-head"><b>{c.content.name || 'Untitled'}</b><small>{c.published ? 'Live' : 'Draft'}</small></span>
               </button>
             )
           })}

@@ -58,7 +58,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Helveti
 main{position:relative;max-width:560px;margin:0 auto;padding:0 0 40px}
 .tile{background:var(--tile);padding:clamp(22px,7vw,40px) clamp(18px,6vw,34px) 18px}
 .edge svg,.fedge svg{display:block;width:100%;height:auto}.edge{margin-top:-1px;color:var(--tile)}
-.face{aspect-ratio:1050/600;filter:drop-shadow(0 16px 24px rgba(10,31,80,.3)) drop-shadow(0 2px 4px rgba(0,0,0,.1))}
+.face{aspect-ratio:1200/480;filter:drop-shadow(0 16px 24px rgba(10,31,80,.3)) drop-shadow(0 2px 4px rgba(0,0,0,.1))}
 .face svg{width:100%;height:100%;display:block}
 .body{padding:0 18px}
 .who{padding:14px 0 4px}

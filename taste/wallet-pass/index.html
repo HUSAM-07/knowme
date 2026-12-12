@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · Wallet passes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@400;500&family=Newsreader:opsz,wght@6..72,300&display=swap">
+<style>
+  :root { --canvas: #e9e9ec; --canvas-ink: #6e6e73; }
+  :root {
+    --taste-field: #0A14D0;          /* the pass: one saturated colour, edge to edge */
+    --taste-on-field: #FFFFFF;       /* every value on it */
+    --taste-label: rgba(255,255,255,.78); /* labels: the on-colour, softened, never grey */
+    --taste-plate: #FFFFFF;          /* the code's plate */
+    --taste-chip: rgba(255,255,255,.9);
+    --taste-fade-top: #0D4C9F;       /* the deep-to-pale field */
+    --taste-fade-bottom: #97C5FB;
+    --taste-ground: #E4DCF1;         /* the lit screen around a pass */
+    --taste-ink: #111111;            /* modules, and type on light fields */
+    --taste-sans: 'Inter', -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    --taste-radius: 10px;            /* pass corners at 343 wide */
+    --taste-ease: cubic-bezier(.2,.8,.2,1);
+  }
+</style>
+<script src="passes.js"></script>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · WALLET PASSES
+Source:   source.jpg: four Wallet passes the user shared: a boarding pass on a foldable (photo, two views), an event pass
+          (marketing photo), a rail pass (render) · 13 Dec 2026. Sizes measured on the render, colours picked; the photos are ≈.
+Feels:    one loud colour edge to edge, big plain sans, and the code on a clean white plate as the calm centre of gravity
+Rules:    - Field is one colour, or one hue going deep #0D4C9F at top to pale #97C5FB at the plate; labels on-colour at 78%
+          - QR plate ≈ 45% of the pass width, centred, one padding above the foot; corner radius ≈ 7% of it, quiet zone ≈ 7%
+          - Under the plate one centred alt-text line, 15pt 500 on-colour; nothing else touches the plate
+          - Labels caps 12pt 500 +0.04em; values 15–19pt 500–600; hero codes 43pt 700 at -0.02em
+          - Seam ≈ 28% down: two notches r 4pt cut into the sides; chips under it 22pt tall, radius 5pt, white at 90%
+          - On deep fields the plate gets a faint white bloom, 18px at 35%; padding 15pt (4.4% of 343pt)
+Swaps:    SF Pro (Wallet's system face) → Inter. The event pass's custom lettering is logo art and is not carried.
+Avoid:    dark drop shadows on the plate, a border around the code, grey labels, a second accent on the field
+Note:     source.jpg is the reference: not committed, remove it before sharing. Pieces at 343pt are drawn 1:1 in CSS px.
+          Proposals are knowme card art drawn by build-passes.mjs (real, scannable codes); run it after editing. The card is
+          shown for 2–3 seconds while someone scans: the code leads, large, ink on white, four modules of quiet zone.
+-->
+
+<template id="source" data-name="Source · four Wallet passes, side by side" data-w="720">
+  <style>
+    :host { display: block; background: #f4f4f6; font: 12px/16px var(--taste-sans); color: #6e6e73; }
+    img { display: block; width: 100%; height: auto; }
+    p { margin: 0; padding: 10px 14px 12px; }
+  </style>
+  <img src="source.jpg" alt="Reference: a blue boarding pass on a foldable phone, the same pass up close, an orange event pass with an ink QR code, and a blue rail pass with its QR on a white plate">
+  <p>source.jpg · 3152 × 900 · four Wallet passes shared by the user, 13 Dec 2026</p>
+</template>
+
+<template id="palette" data-name="Palette · deep fields, white plate, ink" data-w="640">
+  <style>
+    :host { display: block; background: #fff; color: #111; font: 12px/16px var(--taste-sans); }
+    .wrap { padding: 26px; }
+    .strip { display: flex; height: 130px; border-radius: 10px; overflow: hidden; outline: 1px solid rgba(0,0,0,.08); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 14px; margin-top: 20px; }
+    .keys i { display: block; height: 26px; border-radius: 6px; margin-bottom: 8px; outline: 1px solid rgba(0,0,0,.08); }
+    .role { color: #6e6e73; }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:34;background:#0A14D0"></div>
+      <div style="flex:8;background:#1264D1"></div>
+      <div style="flex:7;background:linear-gradient(#0D4C9F,#97C5FB)"></div>
+      <div style="flex:12;background:#FE4202"></div>
+      <div style="flex:18;background:#FFFFFF"></div>
+      <div style="flex:7;background:rgba(255,255,255,.9);box-shadow:inset 0 0 0 999px rgba(10,20,208,.08)"></div>
+      <div style="flex:9;background:#110606"></div>
+      <div style="flex:5;background:#E4DCF1"></div>
+    </div>
+    <div class="keys">
+      <div><i style="background:#0A14D0"></i>#0A14D0<div class="role">field · boarding pass, 34%</div></div>
+      <div><i style="background:#1264D1"></i>#1264D1<div class="role">field · rail pass, solid top</div></div>
+      <div><i style="background:linear-gradient(90deg,#0D4C9F,#97C5FB)"></i>#0D4C9F → #97C5FB<div class="role">field · deep to pale, behind the plate</div></div>
+      <div><i style="background:#FE4202"></i>#FE4202<div class="role">field · event pass, under ink</div></div>
+      <div><i style="background:#fff"></i>#FFFFFF<div class="role">plate · values on deep fields</div></div>
+      <div><i style="background:#F2F3FD"></i>white 90%<div class="role">chips · field-tinted text</div></div>
+      <div><i style="background:#110606"></i>#110606<div class="role">ink · modules, type on orange</div></div>
+      <div><i style="background:#E4DCF1"></i>#E4DCF1<div class="role">ground · the lit screen</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · one system sans, four weights" data-w="560">
+  <style>
+    :host { display: block; background: #fff; color: #111; font-family: var(--taste-sans); }
+    .card { padding: 26px; display: grid; grid-template-columns: auto 1fr; gap: 6px 26px; align-items: end; }
+    .aa { font-size: 116px; line-height: .8; letter-spacing: -0.03em; font-weight: 700; }
+    .set { font-size: 15px; line-height: 22px; color: #6e6e73; word-break: break-all; }
+    .weights { grid-column: 1 / -1; margin-top: 20px; border-top: 1px solid #e5e5ea; }
+    .weights div { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid #e5e5ea; font-size: 22px; }
+    .weights span { font-size: 12px; font-weight: 400; color: #6e6e73; }
+    .name { grid-column: 1 / -1; margin-top: 12px; font-size: 12px; color: #6e6e73; }
+  </style>
+  <div class="card">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 → ·</div>
+    <div class="weights">
+      <div style="font-weight:700">LIS → BRR <span>700 · hero codes</span></div>
+      <div style="font-weight:600">Pier 3 · 52C <span>600 · values, the name</span></div>
+      <div style="font-weight:500">BOARDS · GATE · SEAT <span>500 · labels, chips, alt text</span></div>
+      <div style="font-weight:400">6:40 pm <span>400 · times, city names</span></div>
+    </div>
+    <div class="name">SF Pro, Wallet's system face → set here in Inter (open licence)</div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · hero code to alt text" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-field); color: #fff; font-family: var(--taste-sans); }
+    .wrap { padding: 24px 26px 18px; }
+    .row { display: grid; grid-template-columns: 1fr 196px; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.14); }
+    .row:last-child { border-bottom: 0; }
+    small { font-size: 11px; line-height: 14px; color: var(--taste-label); font-weight: 400; letter-spacing: 0; text-transform: none; }
+  </style>
+  <div class="wrap">
+    <div class="row"><div style="font:700 43px/1 var(--taste-sans);letter-spacing:-.02em">LIS</div><small>hero code · 700 · 43/43 · -0.02em</small></div>
+    <div class="row"><div style="font:600 19px/24px var(--taste-sans)">Pier 3</div><small>value · 600 · 19/24 · 0</small></div>
+    <div class="row"><div style="font:400 15px/20px var(--taste-sans)">6:40 pm</div><small>time · 400 · 15/20 · 0</small></div>
+    <div class="row"><div style="font:600 14px/18px var(--taste-sans);letter-spacing:.01em;text-transform:uppercase">Ines Varela</div><small>name · 600 caps · 14/18 · +0.01em</small></div>
+    <div class="row"><div style="font:500 12px/16px var(--taste-sans);letter-spacing:.04em;text-transform:uppercase;color:var(--taste-label)">Boards</div><small>label · 500 caps · 12/16 · +0.04em</small></div>
+    <div class="row"><div style="font:500 15px/20px var(--taste-sans);color:rgba(255,255,255,.92)">TL7Q2K</div><small>alt text · 500 · 15/20, centred</small></div>
+  </div>
+</template>
+
+<template id="signature" data-name="Signature · the code on its white plate, centred on the field" data-w="520">
+  <style>
+    :host { display: grid; place-items: center; padding: 34px 0 38px; background: radial-gradient(120% 90% at 30% 20%, #EEE8F7, var(--taste-ground) 60%, #D8CCEA); font-family: var(--taste-sans); }
+    .pass { position: relative; width: 343px; height: 500px; color: #fff; background: var(--taste-field); border-radius: var(--taste-radius);
+      -webkit-mask: radial-gradient(circle 4px at 0 142px, #0000 98%, #000) , radial-gradient(circle 4px at 100% 142px, #0000 98%, #000); -webkit-mask-composite: source-in; mask-composite: intersect;
+      padding: 15px; box-sizing: border-box; display: flex; flex-direction: column; }
+    .top { display: flex; justify-content: space-between; align-items: start; }
+    .brand { font: 700 15px/1 var(--taste-sans); letter-spacing: .14em; padding-top: 4px; }
+    .brand small { display: block; font: 500 7px/1 var(--taste-sans); letter-spacing: .12em; opacity: .8; margin-top: 4px; }
+    .r { text-align: right; } .r b { display: block; font: 700 17px/1 var(--taste-sans); } .r span { font: 400 14px/18px var(--taste-sans); }
+    .route { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; margin-top: 14px; }
+    .city { font: 400 12px/14px var(--taste-sans); letter-spacing: .02em; text-transform: uppercase; color: var(--taste-label); }
+    .code { font: 700 43px/1 var(--taste-sans); letter-spacing: -.02em; margin: 3px 0 2px; }
+    .t { font: 400 14px/18px var(--taste-sans); color: var(--taste-label); }
+    .end { text-align: right; }
+    .boat { width: 24px; height: 24px; margin: 0 0 30px; opacity: .85; }
+    .who { font: 600 13px/16px var(--taste-sans); letter-spacing: .01em; text-transform: uppercase; margin-top: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .chips span { height: 22px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 5px; background: var(--taste-chip); color: #3A33C8; font: 500 10.5px/1 var(--taste-sans); letter-spacing: .04em; }
+    .row { display: flex; justify-content: space-between; margin-top: 16px; }
+    .row div { display: grid; gap: 2px; } .row div:last-child { text-align: right; }
+    .row small { font: 500 11px/14px var(--taste-sans); letter-spacing: .04em; color: var(--taste-label); }
+    .row b { font: 600 16px/20px var(--taste-sans); }
+    .foot { margin-top: auto; display: grid; justify-items: center; gap: 7px; }
+    .plate { width: 154px; height: 154px; padding: 11px; box-sizing: border-box; background: var(--taste-plate); border-radius: 11px; box-shadow: 0 0 18px rgba(255,255,255,.35); }
+    .plate svg { display: block; width: 100%; height: 100%; }
+    .alt { font: 500 15px/18px var(--taste-sans); color: rgba(255,255,255,.92); letter-spacing: .02em; }
+  </style>
+  <div class="pass" role="img" aria-label="A rebuilt ferry pass: a deep blue field, a route in large codes, chips, and a QR code on a white plate">
+    <div class="top">
+      <div class="brand">TAGUS LINE<small>HARBOUR FERRIES</small></div>
+      <div class="r"><b>TL 214</b><span>14 MAR</span></div>
+    </div>
+    <div class="route">
+      <div><div class="city">Lisbon</div><div class="code">LIS</div><div class="t">6:40 pm</div></div>
+      <svg class="boat" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 15h18l-2.6 4.4a2 2 0 0 1-1.7 1H7.3a2 2 0 0 1-1.7-1zM6 13V9h9l3 4zM9 7V5h4v2z"/></svg>
+      <div class="end"><div class="city">Barreiro</div><div class="code">BRR</div><div class="t">7:05 pm</div></div>
+    </div>
+    <div class="who">Ines Varela</div>
+    <div class="chips"><span>CHECKED IN</span><span>UPPER DECK</span><span>BIKE ABOARD</span></div>
+    <div class="row">
+      <div><small>BOARDS</small><b>6:25 PM</b></div><div><small>PIER</small><b>3</b></div><div><small>DECK</small><b>B</b></div><div><small>SEAT</small><b>52C</b></div>
+    </div>
+    <div class="foot"><div class="plate" data-qr></div><div class="alt">TL7Q2K</div></div>
+  </div>
+</template>
+<script>taste.setup('signature', (root) => { root.querySelector('[data-qr]').innerHTML = PASSES.walletQr })</script>
+
+<template id="qr-treatments" data-name="QR · on a plate, and printed on the field" data-w="560">
+  <style>
+    :host { display: grid; grid-template-columns: 1fr 1fr; background: #fff; font-family: var(--taste-sans); }
+    .a, .b { display: grid; place-items: center; padding: 30px 0; }
+    .a { background: var(--taste-field); }
+    .b { background: #FE4202; color: #110606; }
+    .plate { width: 168px; height: 168px; padding: 12px; box-sizing: border-box; background: #fff; border-radius: 12px; box-shadow: 0 0 18px rgba(255,255,255,.35); }
+    .ink { width: 200px; height: 200px; }
+    svg { display: block; width: 100%; height: 100%; }
+  </style>
+  <div class="a"><div class="plate" data-a role="img" aria-label="QR code on a white rounded plate, on a deep blue field"></div></div>
+  <div class="b"><div class="ink" data-b role="img" aria-label="QR code printed in ink on an orange field, rounded modules and eyes, a mark in the centre"></div></div>
+</template>
+<script>taste.setup('qr-treatments', (root) => { root.querySelector('[data-a]').innerHTML = PASSES.walletQr; root.querySelector('[data-b]').innerHTML = PASSES.inkQr })</script>
+
+<template id="seam" data-name="Seam · notches and status chips" data-w="480">
+  <style>
+    :host { display: grid; place-items: center; padding: 30px 0; background: var(--taste-ground); font-family: var(--taste-sans); }
+    .band { position: relative; width: 343px; padding: 22px 15px 18px; box-sizing: border-box; background: var(--taste-field); color: #fff; border-radius: 10px;
+      -webkit-mask: radial-gradient(circle 4px at 0 22px, #0000 98%, #000), radial-gradient(circle 4px at 100% 22px, #0000 98%, #000); -webkit-mask-composite: source-in; mask-composite: intersect; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chips span { height: 22px; padding: 0 8px; display: inline-flex; align-items: center; border-radius: 5px; background: var(--taste-chip); color: #3A33C8; font: 500 10.5px/1 var(--taste-sans); letter-spacing: .04em; }
+  </style>
+  <div class="band"><div class="chips"><span>CHECKED IN</span><span>PRIORITY</span><span>WINDOW</span><span>SEQ 041</span><span>NO BAGS</span></div></div>
+</template>
+
+<template id="fields" data-name="Field · flat, and deep to pale" data-w="480">
+  <style>
+    :host { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 26px; background: #fff; }
+    div { height: 260px; border-radius: 10px; }
+    .flat { background: var(--taste-field); }
+    .fade { background: linear-gradient(176deg, var(--taste-fade-top) 0%, #1264D1 32%, #2A7CE7 55%, var(--taste-fade-bottom) 88%, #6FAAF3 100%); }
+  </style>
+  <div class="flat" role="img" aria-label="A flat deep blue field"></div>
+  <div class="fade" role="img" aria-label="A field going deep blue at the top to pale blue at the bottom"></div>
+</template>
+
+<template id="application" data-name="Application · a knowme card as Wallet draws it" data-w="460">
+  <style>
+    :host { display: grid; place-items: center; padding: 30px 0; background: radial-gradient(120% 90% at 30% 20%, #EEE8F7, var(--taste-ground) 60%, #D8CCEA); font-family: var(--taste-sans); }
+    .pass { width: 343px; height: 452px; box-sizing: border-box; padding: 15px; border-radius: var(--taste-radius); background: #0A1FCA; color: #fff; display: flex; flex-direction: column; }
+    .top { display: flex; justify-content: space-between; align-items: center; }
+    .logo { display: flex; align-items: center; gap: 7px; font: 500 17px/1 'Inter Tight', var(--taste-sans); letter-spacing: -.02em; }
+    .logo i { width: 13px; height: 21px; display: block; }
+    .logo svg { display: block; width: 100%; height: 100%; }
+    .h { text-align: right; } .h small { display: block; font: 500 11px/14px var(--taste-sans); letter-spacing: .04em; color: #B7DCF7; } .h b { font: 600 15px/18px var(--taste-sans); }
+    .primary { margin-top: 22px; } .primary small { font: 500 11px/14px var(--taste-sans); letter-spacing: .04em; color: #B7DCF7; }
+    .primary b { display: block; font: 400 32px/1.05 var(--taste-sans); letter-spacing: -.01em; margin-top: 3px; }
+    .row { display: flex; justify-content: space-between; margin-top: 14px; }
+    .row div { display: grid; gap: 2px; } .row div:last-child { text-align: right; }
+    .row small { font: 500 11px/14px var(--taste-sans); letter-spacing: .04em; color: #B7DCF7; }
+    .row b { font: 500 16px/20px var(--taste-sans); }
+    .foot { margin-top: auto; display: grid; justify-items: center; gap: 7px; }
+    .plate { width: 150px; height: 150px; padding: 11px; box-sizing: border-box; background: #fff; border-radius: 11px; }
+    .plate svg { display: block; width: 100%; height: 100%; }
+    .alt { font: 500 14px/18px var(--taste-sans); color: rgba(255,255,255,.9); }
+  </style>
+  <div class="pass" role="img" aria-label="A knowme business card in Wallet: cobalt, the name large, two rows of details, the QR on Wallet's white plate">
+    <div class="top"><div class="logo"><i data-mark></i>knowme</div><div class="h"><small>CARD</small><b>theo-lund</b></div></div>
+    <div class="primary"><small>EVENT DIRECTOR</small><b>Theo Lund</b></div>
+    <div class="row"><div><small>COMPANY</small><b>Lumen Live</b></div><div><small>BASED IN</small><b>Oslo, NO</b></div></div>
+    <div class="row"><div><small>EMAIL</small><b>theo@lumenlive.co</b></div><div><small>PHONE</small><b>+47 21 55 50 18</b></div></div>
+    <div class="foot"><div class="plate" data-qr></div><div class="alt">Scan to save my contact</div></div>
+  </div>
+</template>
+<script>taste.setup('application', (root) => { root.querySelector('[data-qr]').innerHTML = PASSES.walletQr; root.querySelector('[data-mark]').innerHTML = PASSES.mark })</script>
+
+<!-- Proposals: knowme card art drawn by build-passes.mjs. Horizontal first; one portrait for comparison. -->
+<template id="proposal-ticket" data-name="Proposal 1 · Ticket: paper body, colour band, the code on an ink stub" data-w="700">
+  <style>
+    :host { display: grid; gap: 18px; padding: 28px; background: #E2E6E1; font: 500 12px/16px var(--taste-sans); color: #5f6660; }
+    .big svg, .small svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 12px 20px rgba(20,30,20,.18)); }
+    .small { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    p { margin: 6px 0 0; }
+  </style>
+  <div class="big" data-k="wticket-cobalt"></div>
+  <div class="small"><div><div data-k="wticket-sky"></div><p>Sky</p></div><div><div data-k="wticket-violet"></div><p>Violet</p></div></div>
+</template>
+<template id="proposal-field" data-name="Proposal 2 · Field: one colour, the code on a pixel-cut plate" data-w="700">
+  <style>
+    :host { display: grid; gap: 18px; padding: 28px; background: #ECECEF; font: 500 12px/16px var(--taste-sans); color: #6e6e73; }
+    .big svg, .small svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 12px 20px rgba(10,20,80,.18)); }
+    .small { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    p { margin: 6px 0 0; }
+  </style>
+  <div class="big" data-k="wfield-cobalt"></div>
+  <div class="small"><div><div data-k="wfield-sky"></div><p>Sky</p></div><div><div data-k="wfield-violet"></div><p>Violet</p></div></div>
+</template>
+<template id="proposal-ink" data-name="Proposal 3 · Ink: the code printed on a light field" data-w="700">
+  <style>
+    :host { display: grid; gap: 18px; padding: 28px; background: #ECECEF; font: 500 12px/16px var(--taste-sans); color: #6e6e73; }
+    .big svg, .small svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 12px 20px rgba(10,20,80,.16)); }
+    .small { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+    p { margin: 6px 0 0; }
+  </style>
+  <div class="big" data-k="wink-sky"></div>
+  <div class="small"><div><div data-k="wink-violet"></div><p>Violet</p></div><p>Light fields only: on cobalt the code would print white on blue, which some cameras will not read, so cobalt keeps the plate from Proposal 2.</p></div>
+</template>
+<template id="proposal-dither" data-name="Proposal 4 · Dither: the colour crumbles into paper beside the code" data-w="700">
+  <style>
+    :host { display: grid; gap: 18px; padding: 28px; background: #ECECEF; font: 500 12px/16px var(--taste-sans); color: #6e6e73; }
+    .big svg, .small svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 12px 20px rgba(10,20,80,.16)); }
+    .small { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    p { margin: 6px 0 0; }
+  </style>
+  <div class="big" data-k="wdither-cobalt"></div>
+  <div class="small"><div><div data-k="wdither-sky"></div><p>Sky</p></div><div><div data-k="wdither-violet"></div><p>Violet</p></div></div>
+</template>
+<template id="proposal-portrait" data-name="Proposal · portrait, for comparison" data-w="420">
+  <style>
+    :host { display: grid; place-items: center; padding: 28px; background: #ECECEF; }
+    svg { width: 300px; height: auto; display: block; filter: drop-shadow(0 14px 22px rgba(10,20,80,.2)); }
+  </style>
+  <div data-k="field-cobalt"></div>
+</template>
+<script>
+  for (const id of ['proposal-ticket', 'proposal-field', 'proposal-ink', 'proposal-dither', 'proposal-portrait']) taste.setup(id, (root) => { root.querySelectorAll('[data-k]').forEach((el) => { el.innerHTML = PASSES[el.dataset.k] }) })
+</script>
+</body>
+</html>

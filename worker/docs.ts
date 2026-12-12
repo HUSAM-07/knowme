@@ -1,4 +1,4 @@
-import { ACCENT_IDS } from '../shared/card'
+import { ACCENT_IDS, LAYOUT_IDS } from '../shared/card'
 
 export function llmsTxt(origin: string) {
   return `# knowme
@@ -38,8 +38,11 @@ Base URL: ${origin}
 
 ## Design vocabulary
 
-One card design: white paper, the name in a light serif, and a colour field that crumbles into square cells.
+Two card designs, both a long horizontal card with the QR large at the right:
+"field" is one colour edge to edge with the code on a white plate; "ticket" is a cream body with a
+colour band and an ink stub that holds the code.
 
+- layout: ${LAYOUT_IDS.join(', ')} (default field)
 - accent: ${ACCENT_IDS.join(', ')} (the field colour; default cobalt)
 - showQr: boolean (QR code on the card; default true)
 
@@ -76,7 +79,7 @@ export function openapi(origin: string) {
       schemas: {
         Error: { type: 'object', properties: { error: { type: 'string' }, message: { type: 'string' } } },
         Content: { type: 'object', required: ['name'], properties: Object.fromEntries(['name', 'title', 'company', 'bio', 'email', 'phone', 'website', 'location', 'handle', 'tagline'].map(k => [k, { type: 'string' }]).concat([['links', { type: 'array', items: { type: 'object', properties: { label: { type: 'string' }, url: { type: 'string' } } } } as any]])) },
-        Design: { type: 'object', properties: { accent: { type: 'string', enum: [...ACCENT_IDS] }, showQr: { type: 'boolean' } } },
+        Design: { type: 'object', properties: { layout: { type: 'string', enum: [...LAYOUT_IDS] }, accent: { type: 'string', enum: [...ACCENT_IDS] }, showQr: { type: 'boolean' } } },
         Card: card,
       },
     },
