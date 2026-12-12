@@ -12,7 +12,7 @@ export type Card = {
   mode: 'page' | 'link'
   link_url: string | null
   published: boolean
-  urls: { page: string; qr_target: string; qr_svg: string; front_svg: string; back_svg: string; vcard: string; wallet: string; json: string }
+  urls: { page: string; qr_target: string; qr_svg: string; card_svg: string; vcard: string; wallet: string; json: string }
   created_at: string
   updated_at: string
 }
@@ -27,12 +27,12 @@ export function toCard(row: CardRow, origin: string): Card {
     id: row.id,
     slug: row.slug,
     content: JSON.parse(row.data),
-    design: JSON.parse(row.design),
+    design: cleanDesign(JSON.parse(row.design)),
     mode: row.mode,
     link_url: row.link_url,
     published: !!row.published,
     urls: {
-      page: base, qr_target: `${origin}/q/${row.slug}`, qr_svg: `${base}/qr.svg`, front_svg: `${base}/front.svg`, back_svg: `${base}/back.svg`,
+      page: base, qr_target: `${origin}/q/${row.slug}`, qr_svg: `${base}/qr.svg`, card_svg: `${base}/card.svg`,
       vcard: `${base}.vcf`, wallet: `${base}/wallet.pkpass`, json: `${base}.json`,
     },
     created_at: new Date(row.created_at).toISOString(),

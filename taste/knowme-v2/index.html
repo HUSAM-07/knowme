@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · knowme v2 mark</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Inter+Tight:wght@300;400;500&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap">
+<style>
+  :root {
+    --taste-ground: #F2F2F0;
+    --taste-paper: #FFFFFF;
+    --taste-ink: #111111;
+    --taste-ink-soft: #686868;
+    --taste-line: #E3E3DF;
+    --taste-accent: #0A1FCA;
+    --taste-field: #B7DCF7;
+    --taste-slate: #B7C3C3;
+    --taste-plate: #F5F5F3;
+    --taste-serif: 'Newsreader', 'Times New Roman', serif;
+    --taste-sans: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+    --taste-body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+    --taste-ease: cubic-bezier(.2,.7,.1,1);
+  }
+</style>
+<script>// KMark: the v2 mark construction. A bitmap of cells, sheared so every column rises S per unit of x,
+// traced as one outline (corner-touching cells join), reflex corners filleted. Shared by node and the canvas.
+(function (g) {
+  function outline(rows) {
+    const H = rows.length, W = Math.max(...rows.map(r => r.length))
+    const on = (r, c) => r >= 0 && r < H && c >= 0 && c < W && rows[r][c] === '#'
+    const edges = []
+    for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (on(r, c)) {
+      if (!on(r - 1, c)) edges.push([[c + 1, r], [c, r]])
+      if (!on(r, c - 1)) edges.push([[c, r], [c, r + 1]])
+      if (!on(r + 1, c)) edges.push([[c, r + 1], [c + 1, r + 1]])
+      if (!on(r, c + 1)) edges.push([[c + 1, r + 1], [c + 1, r]])
+    }
+    const key = p => p[0] + ',' + p[1], out = new Map()
+    edges.forEach((e, i) => { const k = key(e[0]); if (!out.has(k)) out.set(k, []); out.get(k).push(i) })
+    const turn = (d, e) => { const n = [e[1][0] - e[0][0], e[1][1] - e[0][1]], z = d[0] * n[1] - d[1] * n[0]; return z > 0 ? -1 : z < 0 ? 1 : 0 }
+    const used = new Set(), loops = []
+    for (let i = 0; i < edges.length; i++) {
+      if (used.has(i)) continue
+      const loop = []; let cur = i
+      while (!used.has(cur)) {
+        used.add(cur); const [a, b] = edges[cur]; loop.push(a)
+        const c = (out.get(key(b)) || []).filter(j => !used.has(j))
+        if (!c.length) break
+        const d = [b[0] - a[0], b[1] - a[1]]
+        c.sort((j, k) => turn(d, edges[j]) - turn(d, edges[k])); cur = c[0] // right turn first: kissing cells join
+      }
+      loops.push(loop.filter((b, i) => { const a = loop[(i - 1 + loop.length) % loop.length], c = loop[(i + 1) % loop.length]; return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]) !== 0 }))
+    }
+    return loops
+  }
+  const n2 = v => +v.toFixed(2), f = p => n2(p[0]) + ' ' + n2(p[1])
+  const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
+  const unit = (a, b) => { const l = len(a, b); return [(a[0] - b[0]) / l, (a[1] - b[1]) / l] }
+  // o: { S slope, CW cell width, cell px, r fillet (in cells), ox, oy }
+  function geometry(rows, o = {}) {
+    const S = o.S ?? 0.8, CW = o.CW ?? 1.25, cell = o.cell ?? 10, rj = (o.r ?? 0.14) * cell
+    const map = ([x, y]) => [(o.ox || 0) + x * CW * cell, (o.oy || 0) + (y - S * x * CW) * cell]
+    let d = ''; const verts = [], fillets = []
+    for (const L0 of outline(rows)) {
+      const L = L0.map(map), n = L.length
+      for (let i = 0; i < n; i++) {
+        const P = L[i], Q = L[(i - 1 + n) % n], R = L[(i + 1) % n]
+        const z = (P[0] - Q[0]) * (R[1] - P[1]) - (P[1] - Q[1]) * (R[0] - P[0])
+        verts.push(P)
+        if (!(z > 0 && rj > 0)) { d += (i ? 'L' : 'M') + f(P); continue }
+        const u = unit(Q, P), v = unit(R, P), th = Math.acos(Math.max(-1, Math.min(1, u[0] * v[0] + u[1] * v[1])))
+        const dd = Math.min(rj / Math.tan(th / 2), len(Q, P) / 2, len(R, P) / 2), rr = dd * Math.tan(th / 2)
+        const T1 = [P[0] + u[0] * dd, P[1] + u[1] * dd], T2 = [P[0] + v[0] * dd, P[1] + v[1] * dd]
+        const b = [u[0] + v[0], u[1] + v[1]], bl = Math.hypot(b[0], b[1]), h = rr / Math.sin(th / 2)
+        fillets.push({ c: [P[0] + b[0] / bl * h, P[1] + b[1] / bl * h], r: rr, t: [T1, T2] })
+        d += (i ? 'L' : 'M') + f(T1) + 'A' + n2(rr) + ' ' + n2(rr) + ' 0 0 1 ' + f(T2)
+      }
+      d += 'Z'
+    }
+    return { d, verts, fillets }
+  }
+  // tight box, in cells, from the traced outline
+  function box(rows, o = {}) {
+    const v = geometry(rows, { ...o, cell: 1, r: 0 }).verts, xs = v.map(p => p[0]), ys = v.map(p => p[1])
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }
+  }
+  function svg(rows, o = {}) {
+    const cell = 10, b = box(rows, o), p = o.pad ?? 0
+    const vb = [(b.x - p) * cell, (b.y - p) * cell, (b.w + 2 * p) * cell, (b.h + 2 * p) * cell].map(n2).join(' ')
+    const size = o.h ? ` height="${o.h}"` : o.w ? ` width="${o.w}"` : ''
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}"${size} role="img" aria-label="${o.label || 'knowme'}"><path fill="${o.color || 'currentColor'}" d="${geometry(rows, { ...o, cell }).d}"/></svg>`
+  }
+  g.KMark = {
+    outline, geometry, box, svg,
+    DIRS: {
+      band: { rows: ['#...', '#.##', '##..', '#.#.', '#.#.'], CW: 1.25, r: 0.14 },
+      sheared: { rows: ['#...#', '#..#.', '###..', '#..#.', '#...#'], CW: 1.25, r: 0.14 },
+      ribbon: { rows: ['##...', '..###', '....#'], CW: 0.625, r: 0.14 },
+      kiss: { rows: ['##..', '##..', '..##', '..##'], CW: 1.25, r: 0.14 },
+    },
+  }
+})(typeof window !== 'undefined' ? window : globalThis)
+</script>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · knowme v2 mark
+Source:   one construction drawing supplied by the user (a three-band M on a grey-green grid: parallel 38.66° diagonals, vertical
+          stems, corner joins welded by small fillets), applied to the knowme K · captured 2026-12-08
+          source.png is the reference: not committed, remove it before sharing
+Feels:    the K leaning into motion, its arm one rising band like a card being handed over; calm, engineered, drawn like a plate
+Rules:    - Every diagonal rises 4 in 5 (38.66°); every other edge is vertical; nothing in the mark is horizontal
+          - Cells are 5:4 wide, so a column rises exactly one cell height; strokes are one cell thick
+          - Cells touching at a corner weld with a fillet of 0.14 cell; outer corners stay sharp, nothing else is rounded
+          - Mark cobalt #0A1FCA on paper; paper on cobalt or ink; the plate is #F5F5F3 on slate #B7C3C3 with 1px guides at 18% ink
+          - Lockup: mark 1.15× the cap height of "knowme" (Inter Tight 500, −0.035em), sitting on the baseline, gap 0.28em
+Swaps:    none new: Newsreader, Inter Tight and Inter carry over from v1 (OFL). Angle and fillet read off the 1200 px drawing:
+          rise 156 over run 195 px; fillets ≈ 13 px on 195 px columns (≈ by eye). The mark is drawn new in kmark.js.
+Avoid:    a second diagonal direction, rounded outer corners, strokes or outlines on the mark, italic type to match the lean, shadows
+-->
+
+<template id="source" data-name="Source · the construction drawing, the reference (not ours)" data-w="560">
+  <style>
+    :host { display: block; background: #fff; font: 12px/16px var(--taste-body); color: var(--taste-ink-soft); }
+    img { display: block; width: 100%; height: auto; }
+    p { margin: 0; padding: 10px 14px 12px; }
+  </style>
+  <img src="source.png" alt="Reference: a white M built from three parallelogram bands on a grey-green construction grid">
+  <p>source.png · 1200 × 1200 · supplied by the user</p>
+</template>
+
+<template id="palette" data-name="Palette · v1 paper, ink and cobalt, plus the plate's slate" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-paper); color: var(--taste-ink); font: 12px/17px var(--taste-body); }
+    .wrap { padding: 28px; }
+    .strip { display: flex; height: 120px; box-shadow: inset 0 0 0 1px var(--taste-line); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 16px; margin-top: 22px; }
+    .keys i { display: block; height: 30px; margin-bottom: 8px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .08); }
+    b { font: 500 12px/17px var(--taste-body); }
+    .role { color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <i style="flex:34;background:#FFFFFF"></i><i style="flex:14;background:#F2F2F0"></i><i style="flex:18;background:#B7C3C3"></i>
+      <i style="flex:8;background:#F5F5F3"></i><i style="flex:12;background:#0A1FCA"></i><i style="flex:6;background:#B7DCF7"></i>
+      <i style="flex:7;background:#111111"></i><i style="flex:1;background:#9DBF7E"></i>
+    </div>
+    <div class="keys">
+      <div><i style="background:#FFFFFF"></i><b>#FFFFFF</b><div class="role">Paper: page, card, the mark on cobalt</div></div>
+      <div><i style="background:#F2F2F0"></i><b>#F2F2F0</b><div class="role">Ground: around paper</div></div>
+      <div><i style="background:#B7C3C3"></i><b>#B7C3C3</b><div class="role">Slate: construction plates only</div></div>
+      <div><i style="background:#F5F5F3"></i><b>#F5F5F3</b><div class="role">Plate: the mark drawn on slate</div></div>
+      <div><i style="background:#0A1FCA"></i><b>#0A1FCA</b><div class="role">Cobalt: the mark, the app icon</div></div>
+      <div><i style="background:#B7DCF7"></i><b>#B7DCF7</b><div class="role">Sky: field behind the mark</div></div>
+      <div><i style="background:#111111"></i><b>#111111 · #686868</b><div class="role">Ink and soft ink: type, anchors</div></div>
+      <div><i style="background:#9DBF7E"></i><b>#9DBF7E</b><div class="role">Sage: fillet tangents, plates only</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Newsreader, Inter Tight, Inter" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-paper); color: var(--taste-ink); }
+    .f { display: grid; grid-template-columns: 120px 1fr; gap: 20px; padding: 24px 28px; border-bottom: 1px solid var(--taste-line); }
+    .f:last-child { border: 0; }
+    .aa { font-size: 92px; line-height: .9; }
+    .abc { font-size: 17px; line-height: 24px; letter-spacing: .01em; }
+    .w { margin-top: 10px; font: 12px/19px var(--taste-body); color: var(--taste-ink-soft); }
+    .w span { color: var(--taste-ink); font-size: 15px; }
+    .n { font: 500 12px/16px var(--taste-body); color: var(--taste-ink); margin-bottom: 6px; }
+  </style>
+  <div class="f" style="font-family:var(--taste-serif)">
+    <div class="aa" style="font-weight:300">Aa</div>
+    <div><div class="n">Newsreader · display serif · swap for the posters' light serif</div>
+      <div class="abc" style="font-weight:300">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div>
+      <div class="w"><span style="font-family:var(--taste-serif);font-weight:300">300 Light</span> · display headlines, quotes</div></div>
+  </div>
+  <div class="f" style="font-family:var(--taste-sans)">
+    <div class="aa" style="font-weight:400;letter-spacing:-.045em">Aa</div>
+    <div><div class="n">Inter Tight · poster grotesk and wordmark</div>
+      <div class="abc" style="letter-spacing:-.02em">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div>
+      <div class="w"><span style="font-family:var(--taste-sans);font-weight:300">300 Light</span> · numerals ·
+        <span style="font-family:var(--taste-sans);font-weight:400">400 Regular</span> · poster lines ·
+        <span style="font-family:var(--taste-sans);font-weight:500">500 Medium</span> · headings, wordmark</div></div>
+  </div>
+  <div class="f" style="font-family:var(--taste-body)">
+    <div class="aa" style="font-weight:400;letter-spacing:-.03em">Aa</div>
+    <div><div class="n">Inter · interface and body</div>
+      <div class="abc">ABCDEFGHIJKLMNOPQRSTUVWXYZ<br>abcdefghijklmnopqrstuvwxyz 0123456789</div>
+      <div class="w"><span style="font-weight:400">400 Regular</span> · body, captions ·
+        <span style="font-weight:500">500 Medium</span> · labels, buttons</div></div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · serif display down to the caps label" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-paper); color: var(--taste-ink); padding: 26px 28px 30px; }
+    .r { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--taste-line); }
+    .r:last-child { border: 0; }
+    small { font: 11px/14px var(--taste-body); color: var(--taste-ink-soft); }
+  </style>
+  <div class="r"><div style="font:300 72px/.95 var(--taste-serif);letter-spacing:-.02em">Hand it over once.</div><small>display · Newsreader 300 · 72/68 · −0.02em</small></div>
+  <div class="r"><div style="font:400 44px/.96 var(--taste-sans);letter-spacing:-.045em">Meet once.<br>Stay found.</div><small>poster · Inter Tight 400 · 44/42 · −0.045em</small></div>
+  <div class="r"><div style="font:300 40px/1 var(--taste-sans);letter-spacing:-.02em">03</div><small>numeral · Inter Tight 300 · 40/40 · −0.02em</small></div>
+  <div class="r"><div style="font:500 24px/27px var(--taste-sans);letter-spacing:-.02em">Your card, kept current.</div><small>heading · Inter Tight 500 · 24/27 · −0.02em</small></div>
+  <div class="r"><div style="font:400 15px/22px var(--taste-body);letter-spacing:-.005em">Change a title or a link and every copy updates, the ones in Wallets included.</div><small>body · Inter 400 · 15/22 · −0.005em</small></div>
+  <div class="r"><div style="font:400 13px/18px var(--taste-body);color:var(--taste-ink-soft)">Seen 41 times this week, mostly in Lisbon.</div><small>caption · Inter 400 · 13/18 · #686868</small></div>
+  <div class="r"><div style="font:500 12px/16px var(--taste-body);letter-spacing:.04em">SEE THE CARDS →</div><small>label · Inter 500 · 12/16 · +0.04em · caps</small></div>
+</template>
+
+<template id="signature" data-name="Signature · the band K, drawn as a construction plate" data-w="960">
+  <style>
+    :host { display: block; background: var(--taste-slate); }
+    svg { display: block; width: 100%; height: auto; }
+  </style>
+  <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Construction drawing of the knowme v2 mark: a K of a vertical stem, a rising band and a short leg on a grid of vertical and 38.66 degree guides, its corner joins welded by small fillets">
+  <rect width="960" height="600" fill="#B7C3C3"/>
+  <g stroke="rgb(17 17 17 / .18)" stroke-width="1" fill="none"><path d="M350 0V600"/><path d="M415 0V600"/><path d="M480 0V600"/><path d="M545 0V600"/><path d="M610 0V600"/><path d="M0 372L960 -396"/><path d="M0 424L960 -344"/><path d="M0 476L960 -292"/><path d="M0 528L960 -240"/><path d="M0 580L960 -188"/><path d="M0 632L960 -136"/><path d="M0 684L960 -84"/><path d="M0 736L960 -32"/><path d="M0 788L960 20"/><path d="M0 840L960 72"/><path d="M0 892L960 124"/><path d="M0 944L960 176"/><path d="M0 92H960"/><path d="M0 508H960"/></g>
+  <path fill="#F5F5F3" d="M415 196L350 248L350 508L415 456L415 355.5A7.28 7.28 0 0 1 417.73 349.81L468.17 309.46A7.28 7.28 0 0 1 480 315.15L480 404L545 352L545 248L491.83 290.54A7.28 7.28 0 0 1 480 284.85L480 251.5A7.28 7.28 0 0 1 482.73 245.81L610 144L610 92L480 196L480 244.5A7.28 7.28 0 0 1 477.27 250.19L426.83 290.54A7.28 7.28 0 0 1 415 284.85Z"/>
+  <g fill="none" stroke="#2A2F2F" stroke-width="1"><circle class="fc" cx="422.28" cy="355.5" r="7.28"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="415" cy="355.5" r="3.2"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="417.73" cy="349.81" r="3.2"/><circle class="fc" cx="472.72" cy="315.15" r="7.28"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="468.17" cy="309.46" r="3.2"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="480" cy="315.15" r="3.2"/><circle class="fc" cx="487.28" cy="284.85" r="7.28"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="491.83" cy="290.54" r="3.2"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="480" cy="284.85" r="3.2"/><circle class="fc" cx="487.28" cy="251.5" r="7.28"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="480" cy="251.5" r="3.2"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="482.73" cy="245.81" r="3.2"/><circle class="fc" cx="472.72" cy="244.5" r="7.28"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="480" cy="244.5" r="3.2"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="477.27" cy="250.19" r="3.2"/><circle class="fc" cx="422.28" cy="284.85" r="7.28"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="426.83" cy="290.54" r="3.2"/><circle class="ft" fill="#9DBF7E" stroke="#6E8F58" cx="415" cy="284.85" r="3.2"/></g>
+  <g fill="#111111"><rect x="412" y="193" width="6" height="6"/><rect x="347" y="245" width="6" height="6"/><rect x="347" y="505" width="6" height="6"/><rect x="412" y="453" width="6" height="6"/><rect x="412" y="349" width="6" height="6"/><rect x="477" y="297" width="6" height="6"/><rect x="477" y="401" width="6" height="6"/><rect x="542" y="349" width="6" height="6"/><rect x="542" y="245" width="6" height="6"/><rect x="477" y="245" width="6" height="6"/><rect x="607" y="141" width="6" height="6"/><rect x="607" y="89" width="6" height="6"/><rect x="477" y="193" width="6" height="6"/><rect x="412" y="297" width="6" height="6"/></g>
+  <g fill="none" stroke="#2A2F2F" stroke-width="1"><path class="ang" d="M414 508A64 64 0 0 0 399.98 468.02"/><path class="ang" d="M350 508H440"/></g>
+  <g font-family="Inter, sans-serif" font-size="11" fill="#3C4646" letter-spacing=".02em"><text x="424" y="494">38.66°</text>
+    <text x="628" y="164.8">rise 4 : run 5</text>
+    <text x="230" y="258.4">cell 5 : 4</text>
+    <text x="502" y="372.8">weld r 0.14 cell</text></g>
+</svg>
+</template>
+
+<template id="directions" data-name="Mark · four directions on the same grid, A recommended" data-w="720">
+  <style>
+    :host { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--taste-line); font: 12px/16px var(--taste-body); color: var(--taste-ink-soft); }
+    .d { background: var(--taste-paper); display: grid; grid-template-rows: 26px 190px auto auto; padding: 16px 16px 18px; gap: 10px; }
+    .d b { font: 500 12px/16px var(--taste-body); color: var(--taste-ink); }
+    .d b span { color: var(--taste-accent); }
+    .big { display: grid; place-items: center; color: var(--taste-accent); }
+    .big svg { max-width: 100%; max-height: 170px; width: auto; }
+    .sm { display: flex; align-items: end; gap: 12px; height: 56px; padding: 0 12px 10px; background: var(--taste-accent); color: var(--taste-paper); }
+    p { margin: 0; }
+  </style>
+  <div class="d"><b>A · Band K <span>recommended</span></b><div class="big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" height="170" role="img" aria-label="A · Band K"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></div><div class="sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" height="36" role="img" aria-label="A · Band K at 36 px"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" height="22" role="img" aria-label="A · Band K at 22 px"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" height="14" role="img" aria-label="A · Band K at 14 px"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></div><p>Stem, one rising band for the arm, a short leg. Two welds. Reads as K down to 14 px.</p></div>
+  <div class="d"><b>B · Pixel K, sheared</b><div class="big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -50 62.5 100" height="170" role="img" aria-label="B · Pixel K, sheared"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L35.23 1.82A1.4 1.4 0 0 1 37.5 2.91L37.5 10L47.73 1.82A1.4 1.4 0 0 1 50 2.91L50 10L62.5 0L62.5 -10L52.27 -1.82A1.4 1.4 0 0 1 50 -2.91L50 -10L39.77 -1.82A1.4 1.4 0 0 1 37.5 -2.91L37.5 -9.33A1.4 1.4 0 0 1 38.03 -10.42L50 -20L50 -29.33A1.4 1.4 0 0 1 50.53 -30.42L62.5 -40L62.5 -50L50 -40L50 -30.67A1.4 1.4 0 0 1 49.47 -29.58L37.5 -20L37.5 -10.67A1.4 1.4 0 0 1 36.97 -9.58L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></div><div class="sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -50 62.5 100" height="36" role="img" aria-label="B · Pixel K, sheared at 36 px"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L35.23 1.82A1.4 1.4 0 0 1 37.5 2.91L37.5 10L47.73 1.82A1.4 1.4 0 0 1 50 2.91L50 10L62.5 0L62.5 -10L52.27 -1.82A1.4 1.4 0 0 1 50 -2.91L50 -10L39.77 -1.82A1.4 1.4 0 0 1 37.5 -2.91L37.5 -9.33A1.4 1.4 0 0 1 38.03 -10.42L50 -20L50 -29.33A1.4 1.4 0 0 1 50.53 -30.42L62.5 -40L62.5 -50L50 -40L50 -30.67A1.4 1.4 0 0 1 49.47 -29.58L37.5 -20L37.5 -10.67A1.4 1.4 0 0 1 36.97 -9.58L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -50 62.5 100" height="22" role="img" aria-label="B · Pixel K, sheared at 22 px"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L35.23 1.82A1.4 1.4 0 0 1 37.5 2.91L37.5 10L47.73 1.82A1.4 1.4 0 0 1 50 2.91L50 10L62.5 0L62.5 -10L52.27 -1.82A1.4 1.4 0 0 1 50 -2.91L50 -10L39.77 -1.82A1.4 1.4 0 0 1 37.5 -2.91L37.5 -9.33A1.4 1.4 0 0 1 38.03 -10.42L50 -20L50 -29.33A1.4 1.4 0 0 1 50.53 -30.42L62.5 -40L62.5 -50L50 -40L50 -30.67A1.4 1.4 0 0 1 49.47 -29.58L37.5 -20L37.5 -10.67A1.4 1.4 0 0 1 36.97 -9.58L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -50 62.5 100" height="14" role="img" aria-label="B · Pixel K, sheared at 14 px"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L35.23 1.82A1.4 1.4 0 0 1 37.5 2.91L37.5 10L47.73 1.82A1.4 1.4 0 0 1 50 2.91L50 10L62.5 0L62.5 -10L52.27 -1.82A1.4 1.4 0 0 1 50 -2.91L50 -10L39.77 -1.82A1.4 1.4 0 0 1 37.5 -2.91L37.5 -9.33A1.4 1.4 0 0 1 38.03 -10.42L50 -20L50 -29.33A1.4 1.4 0 0 1 50.53 -30.42L62.5 -40L62.5 -50L50 -40L50 -30.67A1.4 1.4 0 0 1 49.47 -29.58L37.5 -20L37.5 -10.67A1.4 1.4 0 0 1 36.97 -9.58L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></div><p>The v1 pixel K on the new grid. Most continuity; breaks up under 32 px.</p></div>
+  <div class="d"><b>C · m ribbon</b><div class="big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -15 31.25 25" height="70" role="img" aria-label="C · m ribbon"><path fill="currentColor" d="M0 0L0 10L10.23 1.82A1.4 1.4 0 0 1 12.5 2.91L12.5 10L22.73 1.82A1.4 1.4 0 0 1 25 2.91L25 10L31.25 5L31.25 -15L14.77 -1.82A1.4 1.4 0 0 1 12.5 -2.91L12.5 -10Z"/></svg></div><div class="sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -15 31.25 25" height="36" role="img" aria-label="C · m ribbon at 36 px"><path fill="currentColor" d="M0 0L0 10L10.23 1.82A1.4 1.4 0 0 1 12.5 2.91L12.5 10L22.73 1.82A1.4 1.4 0 0 1 25 2.91L25 10L31.25 5L31.25 -15L14.77 -1.82A1.4 1.4 0 0 1 12.5 -2.91L12.5 -10Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -15 31.25 25" height="22" role="img" aria-label="C · m ribbon at 22 px"><path fill="currentColor" d="M0 0L0 10L10.23 1.82A1.4 1.4 0 0 1 12.5 2.91L12.5 10L22.73 1.82A1.4 1.4 0 0 1 25 2.91L25 10L31.25 5L31.25 -15L14.77 -1.82A1.4 1.4 0 0 1 12.5 -2.91L12.5 -10Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -15 31.25 25" height="14" role="img" aria-label="C · m ribbon at 14 px"><path fill="currentColor" d="M0 0L0 10L10.23 1.82A1.4 1.4 0 0 1 12.5 2.91L12.5 10L22.73 1.82A1.4 1.4 0 0 1 25 2.91L25 10L31.25 5L31.25 -15L14.77 -1.82A1.4 1.4 0 0 1 12.5 -2.91L12.5 -10Z"/></svg></div><p>The reference grammar as know·me. Closest to the drawing; drops the K.</p></div>
+  <div class="d"><b>D · Two cards</b><div class="big"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -20 50 40" height="100" role="img" aria-label="D · Two cards"><path fill="currentColor" d="M0 0L0 20L22.73 1.82A1.4 1.4 0 0 1 25 2.91L25 20L50 0L50 -20L27.27 -1.82A1.4 1.4 0 0 1 25 -2.91L25 -20Z"/></svg></div><div class="sm"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -20 50 40" height="36" role="img" aria-label="D · Two cards at 36 px"><path fill="currentColor" d="M0 0L0 20L22.73 1.82A1.4 1.4 0 0 1 25 2.91L25 20L50 0L50 -20L27.27 -1.82A1.4 1.4 0 0 1 25 -2.91L25 -20Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -20 50 40" height="22" role="img" aria-label="D · Two cards at 22 px"><path fill="currentColor" d="M0 0L0 20L22.73 1.82A1.4 1.4 0 0 1 25 2.91L25 20L50 0L50 -20L27.27 -1.82A1.4 1.4 0 0 1 25 -2.91L25 -20Z"/></svg><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -20 50 40" height="14" role="img" aria-label="D · Two cards at 14 px"><path fill="currentColor" d="M0 0L0 20L22.73 1.82A1.4 1.4 0 0 1 25 2.91L25 20L50 0L50 -20L27.27 -1.82A1.4 1.4 0 0 1 25 -2.91L25 -20Z"/></svg></div><p>Two cards touching at one corner, welded. A handover, not a letter.</p></div>
+</template>
+
+<template id="motion" data-name="Motion · the square K leaning into v2" data-w="480">
+  <style>
+    :host { display: grid; justify-items: center; background: var(--taste-paper); padding: 26px 0 16px; color: var(--taste-ink-soft); font: 500 10px/1 var(--taste-body); letter-spacing: .04em; }
+    svg { display: block; width: 300px; height: auto; color: var(--taste-accent); }
+    .g path { stroke: var(--taste-line); stroke-width: .5; fill: none; }
+    .row { display: flex; gap: 18px; align-items: center; margin-top: 10px; }
+    button { all: unset; cursor: pointer; color: var(--taste-ink-soft); padding: 4px 2px; }
+    button:hover { color: var(--taste-ink); }
+    button:focus-visible { outline: 2px solid var(--taste-accent); outline-offset: 2px; }
+  </style>
+  <svg viewBox="-12 -38 74 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A square K leans until its columns rise four in five and its touching corners weld"><g class="g"></g><path class="m" fill="currentColor"/></svg>
+  <div class="row"><span class="lab">SQUARE</span><button type="button">PAUSE</button></div>
+</template>
+<script>
+taste.setup('motion', (root) => {
+  const m = root.querySelector('.m'), gg = root.querySelector('.g'), lab = root.querySelector('.lab'), btn = root.querySelector('button')
+  const rows = KMark.DIRS.band.rows, still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+  let paused = false, raf = 0, t0 = performance.now(), acc = 0, last = t0
+  const draw = (k) => {
+    const S = .8 * k, CW = 1 + .25 * k, r = .14 * Math.max(0, (k - .7) / .3)
+    m.setAttribute('d', KMark.geometry(rows, { S, CW, r, cell: 10 }).d)
+    let g = ''
+    for (let c = 0; c <= 4; c++) g += 'M' + (c * CW * 10).toFixed(2) + ' -38V58'
+    for (let r2 = -1; r2 <= 7; r2++) g += 'M-12 ' + (r2 * 10 + S * 12).toFixed(2) + 'L62 ' + (r2 * 10 - S * 62).toFixed(2)
+    gg.innerHTML = '<path d="' + g + '"/>'
+    lab.textContent = k < .02 ? 'SQUARE' : k > .98 ? 'V2 · 4 : 5, WELDED' : 'SHEARING'
+  }
+  // 1.2 s square, 1.4 s lean, 2.4 s held, 1.0 s back, 0.6 s pause
+  const at = (s) => { s %= 6.6; return s < 1.2 ? 0 : s < 2.6 ? ease((s - 1.2) / 1.4) : s < 5 ? 1 : s < 6 ? 1 - ease(s - 5) : 0 }
+  const tick = (now) => { raf = requestAnimationFrame(tick); if (!paused) acc += now - last; last = now; draw(at(acc / 1000)) }
+  if (still) { draw(1); btn.hidden = true } else raf = requestAnimationFrame(tick)
+  btn.onclick = () => { paused = !paused; btn.textContent = paused ? 'PLAY' : 'PAUSE' }
+  return () => cancelAnimationFrame(raf)
+})
+</script>
+
+<template id="wordmark" data-name="Wordmark · the band K and knowme, five grounds" data-w="640">
+  <style>
+    :host { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--taste-line); }
+    .t { display: grid; place-items: center; height: 150px; background: var(--taste-paper); }
+    .t.big { grid-column: span 2; height: 210px; }
+    .lock { display: inline-flex; align-items: baseline; gap: .28em; font: 500 44px/1 var(--taste-sans); letter-spacing: -.035em; color: var(--taste-ink); }
+    .big .lock { font-size: 76px; }
+    .lock svg { height: .84em; width: auto; color: var(--taste-accent); flex: none; }
+  </style>
+  <div class="t big"><span class="lock"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="knowme mark"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg>knowme</span></div>
+  <div class="t" style="background:#0A1FCA"><span class="lock" style="color:#FFFFFF"><span style="color:#FFFFFF;display:contents"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="knowme mark"><path fill="#FFFFFF" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></span>knowme</span></div>
+  <div class="t" style="background:#111111"><span class="lock" style="color:#FFFFFF"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="knowme mark"><path fill="#B7DCF7" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg>knowme</span></div>
+  <div class="t" style="background:#B7DCF7"><span class="lock"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="knowme mark"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg>knowme</span></div>
+  <div class="t" style="background:#B7C3C3"><span class="lock" style="color:#111111"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="knowme mark"><path fill="#F5F5F3" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg>knowme</span></div>
+</template>
+
+<template id="sizes" data-name="Sizes · app icon, favicon and the Wallet logo" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-paper); padding: 26px 28px 28px; font: 11px/14px var(--taste-body); color: var(--taste-ink-soft); }
+    .row { display: flex; align-items: end; gap: 22px; }
+    .ic { display: grid; justify-items: center; gap: 8px; }
+    .app { display: grid; place-items: center; background: var(--taste-accent); color: var(--taste-paper); }
+    .app svg { height: 62%; width: auto; transform: translateX(-2%); }
+    .fav { display: grid; place-items: center; width: 32px; height: 32px; color: var(--taste-accent); }
+    .tab { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; background: var(--taste-ground); color: var(--taste-ink); font: 12px/1 var(--taste-body); border-radius: 8px 8px 0 0; }
+    .tab svg { height: 15px; width: auto; color: var(--taste-accent); }
+    hr { border: 0; border-top: 1px solid var(--taste-line); margin: 24px 0; }
+    .pass { width: 375px; background: var(--taste-paper); box-shadow: 0 0 0 1px var(--taste-line); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; }
+    .pass .logo { display: inline-flex; align-items: baseline; gap: .28em; height: 27px; font: 500 22px/27px var(--taste-sans); letter-spacing: -.035em; color: var(--taste-ink); }
+    .pass .logo svg { height: .84em; width: auto; color: var(--taste-accent); }
+    .pass small { font: 500 10px/1 var(--taste-body); letter-spacing: .06em; color: var(--taste-ink-soft); }
+    .strip { height: 38px; background: var(--taste-accent); }
+  </style>
+  <div class="row">
+    <div class="ic"><div class="app" style="width:120px;height:120px;border-radius:27px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="app icon, 120"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></div>120 · app icon</div>
+    <div class="ic"><div class="app" style="width:60px;height:60px;border-radius:13.5px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="app icon, 60"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></div>60</div>
+    <div class="ic"><div class="app" style="width:29px;height:29px;border-radius:6.5px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="app icon, 29"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></div>29</div>
+    <div class="ic"><div class="fav"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" height="32" role="img" aria-label="favicon 32"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></div>32</div>
+    <div class="ic"><div class="fav" style="width:16px;height:16px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" height="16" role="img" aria-label="favicon 16"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></div>16</div>
+    <div class="ic"><div class="tab"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="favicon in a tab"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg>knowme · Ana Sousa</div>in a tab</div>
+  </div>
+  <hr>
+  <div class="pass"><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="knowme mark"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg>knowme</span><small>STORE CARD</small></div>
+  <div class="strip" style="width:375px"></div>
+  <p style="margin:8px 0 0">Wallet logo · 160 × 27 pt on the white store card, cobalt strip below</p>
+</template>
+
+<template id="application" data-name="Application · a printed business card, front and back" data-w="560">
+  <style>
+    :host { display: grid; gap: 22px; justify-items: center; background: var(--taste-ground); padding: 30px 0; }
+    .card { width: 476px; aspect-ratio: 85 / 55; position: relative; overflow: hidden; }
+    .front { background: var(--taste-paper); color: var(--taste-ink); box-shadow: 0 0 0 1px var(--taste-line); }
+    .front .k { position: absolute; right: -18px; bottom: -64px; height: 300px; color: var(--taste-field); }
+    .front .k svg { height: 100%; width: auto; }
+    .front .who { position: absolute; left: 28px; top: 26px; }
+    .front h3 { margin: 0; font: 300 38px/1 var(--taste-serif); letter-spacing: -.02em; }
+    .front p { margin: 8px 0 0; font: 400 13px/18px var(--taste-body); color: var(--taste-ink-soft); }
+    .front .meta { position: absolute; left: 28px; bottom: 24px; font: 400 12px/18px var(--taste-body); }
+    .back { background: var(--taste-accent); color: var(--taste-paper); display: grid; place-items: center; }
+    .back .mk svg { display: block; height: 116px; width: auto; }
+    .back small { position: absolute; left: 0; right: 0; bottom: 20px; text-align: center; font: 500 10px/1 var(--taste-body); letter-spacing: .08em; opacity: .8; }
+  </style>
+  <div class="card front">
+    <span class="k"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="knowme mark, large, in sky"><path fill="currentColor" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></span>
+    <div class="who"><h3>Ana Sousa</h3><p>Head of Partnerships · Tilde Studio</p></div>
+    <div class="meta">ana@tilde.studio<br>+351 912 400 118<br>knowme.shipwith.si/c/ana</div>
+  </div>
+  <div class="card back">
+    <span class="mk"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -30 50 80" role="img" aria-label="knowme mark"><path fill="#FFFFFF" d="M12.5 -10L0 0L0 50L12.5 40L12.5 20.67A1.4 1.4 0 0 1 13.03 19.58L22.73 11.82A1.4 1.4 0 0 1 25 12.91L25 30L37.5 20L37.5 0L27.27 8.18A1.4 1.4 0 0 1 25 7.09L25 0.67A1.4 1.4 0 0 1 25.53 -0.42L50 -20L50 -30L25 -10L25 -0.67A1.4 1.4 0 0 1 24.47 0.42L14.77 8.18A1.4 1.4 0 0 1 12.5 7.09Z"/></svg></span>
+    <small>KNOWME.SHIPWITH.SI/C/ANA</small>
+  </div>
+</template>
+</body>
+</html>

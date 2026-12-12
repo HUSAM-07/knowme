@@ -3,7 +3,7 @@ import type { CardContent, Design } from '../shared/card'
 export type User = { id: string; email: string; name: string | null; weekly_email: boolean; created_at: string }
 export type Card = {
   id: string; slug: string; content: CardContent; design: Design; mode: 'page' | 'link'; link_url: string | null; published: boolean
-  urls: { page: string; qr_target: string; qr_svg: string; front_svg: string; back_svg: string; vcard: string; wallet: string; json: string }
+  urls: { page: string; qr_target: string; qr_svg: string; card_svg: string; vcard: string; wallet: string; json: string }
   created_at: string; updated_at: string
 }
 export type Stats = { days: number; totals: Record<string, number>; all_time: Record<string, number>; series: { date: string; views: number; scans: number; wallet: number }[] }

@@ -5,6 +5,18 @@
 // like a statue. Pure function of (size, time): the landing hero, the brand
 // canvas and the OG image all paint it with the same code.
 
+import { MARK_POLY } from './brand'
+
+// Even-odd point-in-polygon on the mark's outline (cells), for drawing it in pixels.
+const inside = (x: number, y: number) => {
+  let c = false
+  for (let i = 0, j = MARK_POLY.length - 1; i < MARK_POLY.length; j = i++) {
+    const [xi, yi] = MARK_POLY[i]!, [xj, yj] = MARK_POLY[j]!
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c
+  }
+  return c
+}
+
 type RGB = [number, number, number]
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
 const P = Object.fromEntries(Object.entries({
@@ -172,13 +184,12 @@ export function paintScene(img: { data: Uint8ClampedArray; width: number; height
       const edge = x === x1 + cw - 1 || y === ptop - 1
       set(x, y, edge ? P.cardEdge! : P.card!)
     }
-    const cell = Math.max(1, Math.round(ch / 14))
-    const K = ['#...#', '#..#.', '###..', '#..#.', '#...#']
-    K.forEach((r, j) => [...r].forEach((ch2, i) => {
-      if (ch2 !== '#') return
-      for (let a = 0; a < cell; a++) for (let b = 0; b < cell; b++) set(x1 + 3 + i * cell + a, y1 + 3 + j * cell + b, P.cobalt!)
-    }))
-    const ly = y1 + 3 + 5 * cell + 3
+    const mh = Math.max(8, Math.round(ch * 0.4)), cell = mh / 8 // the mark, 40% of the card's height
+    // The band K, rasterized: a pixel is on when its centre falls inside the mark's outline (5 x 8 cells).
+    for (let j = 0; j < mh; j++) for (let i = 0; i < Math.ceil(5 * cell); i++) {
+      if (inside((i + 0.5) / cell, (j + 0.5) / cell)) set(x1 + 3 + i, y1 + 3 + j, P.cobalt!)
+    }
+    const ly = y1 + 3 + mh + 3
     for (let x = x1 + 3; x < x1 + Math.round(cw * 0.55); x++) { set(x, ly, P.ink!); set(x, ly + 1, P.ink!) }
     for (let x = x1 + 3; x < x1 + Math.round(cw * 0.38); x++) set(x, ly + 4, P.lineSoft!)
     const q = Math.round(ch * 0.42), qx = x1 + cw - q - 3, qy = ptop - q - 3

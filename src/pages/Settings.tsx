@@ -1,15 +1,27 @@
 import { useEffect, useState } from 'react'
 import { api, HttpError, type User } from '../api'
 import { useSession } from '../session'
+import { useRouter } from '../router'
 
 type Token = { id: string; name: string; prefix: string; created_at: number; last_used_at: number | null }
 
 export function Settings() {
   const { user, setUser, toast } = useSession()
+  const { go } = useRouter()
   const [name, setName] = useState(user?.name ?? '')
   const [tokens, setTokens] = useState<Token[]>([])
   const [fresh, setFresh] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [confirm, setConfirm] = useState('')
+  const confirmed = !!user && confirm.trim().toLowerCase() === user.email.toLowerCase()
+  const deleteAccount = async () => {
+    setBusy(true)
+    try {
+      await api('/api/me', { method: 'DELETE', json: { confirm } })
+      location.replace('/') // full reload: the session is gone, so start clean on the landing page
+    } catch (e) { toast(e instanceof HttpError ? e.message : 'Could not delete your account'); setBusy(false) }
+  }
   const load = () => api<{ tokens: Token[] }>('/api/tokens').then(r => setTokens(r.tokens))
   useEffect(() => { load() }, [])
   const patch = async (json: object) => { const r = await api<{ user: User }>('/api/me', { method: 'PATCH', json }); setUser(r.user); toast('Saved') }
@@ -23,6 +35,7 @@ export function Settings() {
             <label className="field"><span>Name</span><input value={name} onChange={e => setName(e.target.value)} onBlur={() => name !== (user?.name ?? '') && patch({ name })} /></label>
             <label className="field"><span>Email</span><input value={user?.email ?? ''} disabled /></label>
           </div>
+          <button className="btn ghost sm" onClick={async () => { await api('/api/auth/logout', { method: 'POST', json: {} }); setUser(null); go('/') }}>Sign out</button>
         </section>
         <section className="panel">
           <h3 style={{ margin: '0 0 4px' }}>Weekly summary</h3>
@@ -45,6 +58,23 @@ export function Settings() {
             </div>
           ))}
           <button className="btn sm" style={{ marginTop: 14 }} onClick={async () => { const r = await api<{ token: string }>('/api/tokens', { method: 'POST', json: { name: 'Agent' } }); setFresh(r.token); load() }}>Create token</button>
+        </section>
+        <section className="panel">
+          <h3 style={{ margin: '0 0 4px' }}>Delete account</h3>
+          <p style={{ margin: '0 0 12px', color: 'var(--muted)', fontSize: 14.5 }}>Deletes your account, every card and its visit history, and your API tokens. Your card pages and their QR codes stop working, including on Wallet passes people already saved. This cannot be undone.</p>
+          {!deleting ? (
+            <button className="btn danger sm" onClick={() => setDeleting(true)}>Delete account…</button>
+          ) : (
+            <div>
+              <label className="field"><span>Type <b>{user?.email}</b> to confirm</span>
+                <input value={confirm} onChange={e => setConfirm(e.target.value)} autoFocus autoComplete="off" spellCheck={false} onKeyDown={e => e.key === 'Enter' && confirmed && !busy && deleteAccount()} />
+              </label>
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button className="btn danger sm" disabled={!confirmed || busy} onClick={deleteAccount}>{busy ? 'Deleting…' : 'Delete my account permanently'}</button>
+                <button className="btn ghost sm" disabled={busy} onClick={() => { setDeleting(false); setConfirm('') }}>Cancel</button>
+              </div>
+            </div>
+          )}
         </section>
       </div>
     </>

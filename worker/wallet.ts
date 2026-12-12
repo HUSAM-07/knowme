@@ -3,8 +3,8 @@
 // made with the Pass Type ID certificate and Apple's WWDR intermediate.
 import forge from 'node-forge'
 import { zipSync, strToU8 } from 'fflate'
-import { PASS_ICONS } from './pass-assets'
-import { walletColors } from './public'
+import { PASS_ICONS, PASS_LOGO, PASS_STRIPS } from './pass-assets'
+import { BRAND } from '../shared/brand'
 import type { Card } from './cards'
 import type { Env } from './env'
 
@@ -18,12 +18,15 @@ async function sha1hex(data: Uint8Array) {
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
+const rgb = (h: string) => `rgb(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',')})`
+
+// A cobalt storeCard: logo top-left in paper; the strip is cobalt with the card's accent crumbling
+// up from its bottom edge, and Wallet sets the name over it (always in white: Wallet ignores
+// foregroundColor for fields drawn on the strip). Two details below, then the QR in Wallet's white
+// panel, which reads as intended on colour. With a strip, Wallet puts secondary and auxiliary fields
+// in one row, so the front keeps two and phone and email go on the back, where they are tappable.
 export function passJson(card: Card, env: Env) {
   const c = card.content
-  const d = card.design
-  const bg = d.template === 'burst' ? d.accent : d.template === 'frame' ? d.accent2 : d.bg
-  const fg = d.template === 'burst' ? d.fg : d.template === 'frame' ? d.bg : d.fg
-  const colors = walletColors(bg, fg, d.template === 'aura' || d.template === 'monogram' ? d.accent : fg)
   const field = (key: string, label: string, value?: string) => (value ? [{ key, label, value }] : [])
   return {
     formatVersion: 1,
@@ -32,14 +35,16 @@ export function passJson(card: Card, env: Env) {
     serialNumber: card.id,
     organizationName: 'knowme',
     description: `${c.name}: business card`,
-    logoText: c.company || 'knowme',
-    ...colors,
+    backgroundColor: rgb(BRAND.cobalt),
+    foregroundColor: rgb(BRAND.paper),
+    labelColor: rgb(BRAND.sky),
     sharingProhibited: false,
-    generic: {
-      primaryFields: [{ key: 'name', label: c.title?.toUpperCase() ?? 'CONTACT', value: c.name }],
+    storeCard: {
+      primaryFields: [{ key: 'name', label: c.title?.toUpperCase() ?? '', value: c.name }],
       secondaryFields: [...field('company', 'COMPANY', c.company), ...field('location', 'BASED IN', c.location)],
-      auxiliaryFields: [...field('phone', 'PHONE', c.phone), ...field('email', 'EMAIL', c.email)],
       backFields: [
+        ...field('phone', 'Phone', c.phone),
+        ...field('email', 'Email', c.email),
         ...field('bio', 'About', c.bio),
         ...field('web', 'Website', c.website),
         ...(c.links ?? []).map((l, i) => ({ key: `l${i}`, label: l.label, value: l.url })),
@@ -47,13 +52,13 @@ export function passJson(card: Card, env: Env) {
         { key: 'made', label: 'Made with', value: 'knowme.shipwith.si' },
       ],
     },
-    barcodes: [{ format: 'PKBarcodeFormatQR', message: card.urls.qr_target, messageEncoding: 'iso-8859-1', altText: card.urls.page.replace(/^https?:\/\//, '') }],
+    barcodes: [{ format: 'PKBarcodeFormatQR', message: card.urls.qr_target, messageEncoding: 'iso-8859-1', altText: 'Scan to save my contact' }],
   }
 }
 
 export async function buildPkpass(card: Card, env: Env): Promise<Uint8Array> {
   const files: Record<string, Uint8Array> = { 'pass.json': strToU8(JSON.stringify(passJson(card, env))) }
-  for (const [name, b64] of Object.entries(PASS_ICONS)) files[`${name}.png`] = b64ToU8(b64)
+  for (const [name, b64] of Object.entries({ ...PASS_ICONS, ...PASS_LOGO, ...PASS_STRIPS[card.design.accent] })) files[`${name}.png`] = b64ToU8(b64)
 
   const manifest: Record<string, string> = {}
   for (const [name, data] of Object.entries(files)) manifest[name] = await sha1hex(data)

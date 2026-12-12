@@ -1,11 +1,13 @@
 import { Hono, type Context } from 'hono'
-import { TEMPLATES, renderCardSVG, qrSvg, cleanContent, cleanDesign } from '../shared/card'
+import { ACCENTS, DEFAULT_DESIGN, renderCardSVG, qrSvg, cleanContent, cleanDesign } from '../shared/card'
 import {
-  identify, requireUser, rateLimited, hashPassword, verifyPassword, createSession, destroySession, createApiToken, newId, EMAIL_RE,
+  identify, requireUser, rateLimited, hashPassword, verifyPassword, createSession, destroySession, createApiToken, newId, EMAIL_RE, SESSION_COOKIE,
 } from './auth'
+import { deleteCookie } from 'hono/cookie'
 import { ApiError, cardStats, checkSlug, createCard, deleteCard, getOwnedCard, listCards, recordVisit, toCard, updateCard } from './cards'
 import { cardPage, notFoundPage, vcard } from './public'
 import { buildPkpass, walletConfigured } from './wallet'
+import { privacyPage, termsPage } from './legal'
 import { handleMcp } from './mcp'
 import { oauth, oauthReady } from './oauth'
 import { llmsTxt, openapi } from './docs'
@@ -25,6 +27,8 @@ app.onError((err, c) => {
 
 app.use('/api/*', identify)
 app.use('/mcp', identify)
+// Card pages read the session too: the owner sees Add to Apple Wallet, visitors don't.
+app.use('/c/*', identify)
 
 // ---------------- auth ----------------
 
@@ -83,6 +87,26 @@ app.patch('/api/me', requireUser, async c => {
   return c.json({ user: publicUser({ ...u, name, weekly_email: weekly }) })
 })
 
+// Deletes the account and everything hanging off it. Signed-in browser sessions only (an API
+// token can't do it), and the caller must type the account's email back as confirmation.
+app.delete('/api/me', requireUser, async c => {
+  const u = c.get('user')!
+  if (c.get('via') !== 'session') return c.json({ error: 'forbidden', message: 'Delete your account from Settings while signed in; API tokens cannot do this.' }, 403)
+  const b = await body(c)
+  if (String(b.confirm ?? '').trim().toLowerCase() !== u.email.toLowerCase()) return c.json({ error: 'confirm_mismatch', message: 'Type your account email exactly to confirm.' }, 400)
+  const db = c.env.DB
+  await db.batch([
+    db.prepare('DELETE FROM visits WHERE card_id IN (SELECT id FROM cards WHERE user_id = ?)').bind(u.id),
+    db.prepare('DELETE FROM cards WHERE user_id = ?').bind(u.id),
+    db.prepare('DELETE FROM api_tokens WHERE user_id = ?').bind(u.id),
+    db.prepare('DELETE FROM oauth_accounts WHERE user_id = ?').bind(u.id),
+    db.prepare('DELETE FROM sessions WHERE user_id = ?').bind(u.id),
+    db.prepare('DELETE FROM users WHERE id = ?').bind(u.id),
+  ])
+  deleteCookie(c, SESSION_COOKIE, { path: '/' })
+  return c.json({ ok: true })
+})
+
 app.post('/api/me/digest', requireUser, async c => {
   if (await rateLimited(c, 'digest')) return c.json({ error: 'rate_limited', message: 'Wait a minute before sending another.' }, 429)
   try {
@@ -115,11 +139,11 @@ app.delete('/api/tokens/:id', requireUser, async c => {
 
 // ---------------- cards ----------------
 
-app.get('/api/templates', c => c.json({ templates: TEMPLATES }))
+app.get('/api/design', c => c.json({ default: DEFAULT_DESIGN, accents: ACCENTS }))
 
 app.post('/api/render', async c => {
   const b = await body(c)
-  const svg = renderCardSVG({ content: cleanContent(b.content ?? {}), design: cleanDesign(b.design ?? {}), qrUrl: `${origin(c)}/q/preview`, side: b.side === 'back' ? 'back' : 'front' })
+  const svg = renderCardSVG({ content: cleanContent(b.content ?? {}), design: cleanDesign(b.design ?? {}), qrUrl: `${origin(c)}/q/preview` })
   return c.body(svg, 200, { 'content-type': 'image/svg+xml; charset=utf-8' })
 })
 
@@ -185,11 +209,12 @@ app.get('/c/:slug{[a-z0-9-]+\\.vcf}', async c => {
   return c.body(vcard(toCard(row, origin(c))), 200, { 'content-type': 'text/vcard; charset=utf-8', 'content-disposition': `attachment; filename="${row.slug}.vcf"` })
 })
 
-app.get('/c/:slug/:side{front\\.svg|back\\.svg}', async c => {
+// card.svg; front.svg and back.svg are the two-sided card's old addresses, kept so links keep working.
+app.get('/c/:slug/:file{card\\.svg|front\\.svg|back\\.svg}', async c => {
   const row = await publicCard(c.env, c.req.param('slug'))
   if (!row) return c.text('Not found', 404)
   const card = toCard(row, origin(c))
-  return c.body(renderCardSVG({ content: card.content, design: card.design, qrUrl: card.urls.qr_target, side: c.req.param('side').startsWith('back') ? 'back' : 'front' }), 200, svgHeaders)
+  return c.body(renderCardSVG({ content: card.content, design: card.design, qrUrl: card.urls.qr_target }), 200, svgHeaders)
 })
 
 app.get('/c/:slug/qr.svg', async c => {
@@ -201,6 +226,8 @@ app.get('/c/:slug/qr.svg', async c => {
 app.get('/c/:slug/wallet.pkpass', async c => {
   const row = await publicCard(c.env, c.req.param('slug'))
   if (!row) return c.text('Not found', 404)
+  // The pass is the owner's own card to show; visitors save the contact instead.
+  if (c.get('user')?.id !== row.user_id) return c.json({ error: 'forbidden', message: 'Only the card owner can add this card to Apple Wallet. Save the contact instead.', vcard: `${origin(c)}/c/${row.slug}.vcf` }, 403)
   if (!walletConfigured(c.env)) return c.json({ error: 'wallet_not_configured', message: 'Apple Wallet signing is not set up on this server yet.' }, 501)
   const pass = await buildPkpass(toCard(row, origin(c)), c.env)
   recordVisit(c.env, c.executionCtx as ExecutionContext, c.req.raw, row.id, 'wallet')
@@ -220,7 +247,8 @@ app.get('/c/:slug', async c => {
   const card = toCard(row, origin(c))
   if (c.req.query('via') !== 'qr' && c.req.query('preview') !== '1') recordVisit(c.env, c.executionCtx as ExecutionContext, c.req.raw, row.id, 'view')
   if (wantsJson) return c.json({ slug: card.slug, content: card.content, design: card.design, urls: card.urls })
-  return c.html(cardPage(card, origin(c), walletConfigured(c.env)), 200, { 'cache-control': 'no-store', vary: 'accept' })
+  const isOwner = c.get('user')?.id === row.user_id
+  return c.html(cardPage(card, origin(c), { owner: isOwner, walletReady: walletConfigured(c.env) }), 200, { 'cache-control': 'no-store', vary: 'accept' })
 })
 
 // ---------------- discovery ----------------
@@ -228,8 +256,10 @@ app.get('/c/:slug', async c => {
 app.get('/llms.txt', c => c.text(llmsTxt(origin(c))))
 app.get('/openapi.json', c => c.json(openapi(origin(c)), 200, { 'access-control-allow-origin': '*' }))
 app.get('/.well-known/mcp.json', c => c.json({ name: 'knowme', description: 'Business cards with QR and Apple Wallet', endpoint: `${origin(c)}/mcp`, transport: 'streamable-http', auth: { type: 'bearer', obtain: `${origin(c)}/llms.txt` } }))
+app.get('/privacy', c => c.html(privacyPage(origin(c))))
+app.get('/terms', c => c.html(termsPage(origin(c))))
 app.get('/robots.txt', c => c.text(`User-agent: *\nAllow: /\nDisallow: /app\nDisallow: /api/\nSitemap: ${origin(c)}/sitemap.xml\n`))
-app.get('/sitemap.xml', c => c.body(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin(c)}/</loc></url><url><loc>${origin(c)}/llms.txt</loc></url></urlset>`, 200, { 'content-type': 'application/xml' }))
+app.get('/sitemap.xml', c => c.body(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>${origin(c)}/</loc></url><url><loc>${origin(c)}/privacy</loc></url><url><loc>${origin(c)}/terms</loc></url><url><loc>${origin(c)}/llms.txt</loc></url></urlset>`, 200, { 'content-type': 'application/xml' }))
 
 export default {
   fetch: app.fetch,

@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taste · dither icons</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Plus+Jakarta+Sans:wght@500&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+  :root { --canvas: #0e0e0e; --canvas-ink: #8a8a8a; --canvas-ink-strong: #ededed; --canvas-panel: rgba(28,28,28,.92); --canvas-line: rgba(255,255,255,.1); }
+  :root {
+    --taste-ground: #151515;
+    --taste-ink: #f2f2f2;
+    --taste-ink-soft: #868686;
+    --taste-line: rgb(255 255 255 / .18);
+    --taste-line-hover: rgb(255 255 255 / .25);
+    --taste-fill: rgb(242 242 242 / .06);
+    --taste-paper: #fcfcfc;
+    --taste-paper-ink: #0b0b0b;
+    --taste-sans: Inter, system-ui, sans-serif;
+    --taste-title: 'Plus Jakarta Sans', Inter, sans-serif;
+    --taste-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --taste-radius: 18px;
+    --taste-ease: cubic-bezier(.4, 0, .2, 1);
+  }
+</style>
+<script src="icons.js"></script>
+<script>
+  // Icons come from icons.js, built by the dither-icons skill (see build-icons.mjs).
+  window.dither = {
+    svg(name, size = 24, parts = 'dots strokes fills', extra = '') {
+      const ic = window.DITHER[name]; if (!ic) return ''
+      const has = (p) => parts.includes(p)
+      return `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" aria-hidden="true" style="display:block">` + extra +
+        (has('dots') && ic.dots ? `<path d="${ic.dots}" fill="currentColor" shape-rendering="crispEdges"/>` : '') +
+        (has('strokes') ? `<g stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ic.strokes.map((d) => `<path d="${d}"/>`).join('')}</g>` : '') +
+        (has('fills') ? `<g fill="currentColor">${ic.fills.map((d) => `<path d="${d}"/>`).join('')}</g>` : '') + `</svg>`
+    },
+    fill(root) {
+      root.querySelectorAll('[data-icon]').forEach((el) => {
+        el.innerHTML = window.dither.svg(el.dataset.icon, +(el.dataset.size || 24), el.dataset.parts || 'dots strokes fills')
+      })
+    },
+  }
+</script>
+<script src="canvas.js"></script>
+</head>
+<body>
+<!--
+TASTE · dither icons
+Source:   https://icons.beui.dev/icons/dither (dark mode, light mode checked) · captured 2026-12-12
+Feels:    one ink and nothing else; quiet dark grid of dashed tiles; each icon a round line over a dotted, top-lit body
+Rules:    - One ink (currentColor): 1.5 round outline on a 24 grid + 0.5×0.5 square dots, crispEdges; no fills bigger than a pip
+          - Dots: Bayer 8×8 on fixed grid cells; coverage ≈8% at the top left → 100% at the bottom right
+          - A dot's edge stays 1 clear of every line's edge (centre ≥ 2 from the line): inner lines cut clear channels
+          - Ink #f2f2f2 / #868686 on #151515; light mode #0b0b0b on #fcfcfc; no colour outside code
+          - Tiles: 1px dashed white 18% (25% on hover), radius 18; selected = solid 50% + 2px ring at 15%
+          - UI type: Inter 14/20 and 12/16 at 400–500; titles Plus Jakarta Sans 500 16/20; colour-only hover 150ms
+Swaps:    none: Inter, Plus Jakarta Sans and JetBrains Mono are open-licence (Google Fonts)
+Avoid:    second colours, gradients or opacity inside an icon; sharp corners; dots touching a line; solid bodies
+Notes:    icons are original knowme drawings rendered by .claude/skills/dither-icons; source.png is the reference: not committed, remove it before sharing
+-->
+
+<template id="source" data-name="Source · icon page, dark mode, first screen" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); font: 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+    img { display: block; width: 100%; height: auto; }
+    p { margin: 0; padding: 10px 14px 12px; }
+  </style>
+  <img src="source.png" alt="Reference: an icon library page in dark mode, a grid of dithered icons in dashed tiles with a detail panel on the right">
+  <p>source.png · 1440 × 900 · icons.beui.dev/icons/dither, captured 12 Dec 2026</p>
+</template>
+
+<template id="palette" data-name="Palette · one ink on two grounds" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 12px/16px var(--taste-sans); }
+    .wrap { padding: 28px; }
+    .strip { display: flex; height: 110px; border-radius: 10px; overflow: hidden; outline: 1px solid var(--taste-line); }
+    h4 { margin: 22px 0 10px; font: 500 12px/16px var(--taste-sans); letter-spacing: .05em; text-transform: uppercase; color: var(--taste-ink-soft); }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 16px; }
+    .keys i { display: block; width: 100%; height: 28px; border-radius: 8px; margin-bottom: 8px; outline: 1px solid var(--taste-line); }
+    .role { color: var(--taste-ink-soft); }
+  </style>
+  <div class="wrap">
+    <div class="strip">
+      <div style="flex:74;background:#151515"></div><div style="flex:7;background:#262626"></div><div style="flex:6;background:#3a3a3a"></div><div style="flex:6;background:#868686"></div><div style="flex:5;background:#f2f2f2"></div><div style="flex:.5;background:#00d492"></div><div style="flex:.5;background:#50a2ff"></div><div style="flex:.5;background:#ff637e"></div><div style="flex:.5;background:#ffd230"></div>
+    </div>
+    <h4>Dark (default)</h4>
+    <div class="keys">
+      <div><i style="background:#151515"></i>#151515<div class="role">ground · 74%</div></div>
+      <div><i style="background:#f2f2f2"></i>#f2f2f2<div class="role">ink · icons, titles</div></div>
+      <div><i style="background:#868686"></i>#868686<div class="role">ink soft · labels, counts</div></div>
+      <div><i style="background:#3a3a3a"></i>white 18%<div class="role">dashed lines, dot grid</div></div>
+      <div><i style="background:#262626"></i>#262626<div class="role">slider track, chips</div></div>
+      <div><i style="background:rgb(242 242 242 / .06)"></i>ink 6%<div class="role">selected row</div></div>
+      <div><i style="background:linear-gradient(90deg,#00d492 25%,#50a2ff 25% 50%,#ff637e 50% 75%,#ffd230 75%)"></i>code only<div class="role">syntax: green, blue, pink, gold</div></div>
+    </div>
+    <h4>Light</h4>
+    <div class="keys">
+      <div><i style="background:#fcfcfc"></i>#fcfcfc<div class="role">ground</div></div>
+      <div><i style="background:#0b0b0b"></i>#0b0b0b<div class="role">ink · icons, titles</div></div>
+      <div><i style="background:#d6d6d6"></i>black 16%<div class="role">dashed lines</div></div>
+    </div>
+  </div>
+</template>
+
+<template id="fonts" data-name="Fonts · Inter for UI, Jakarta for titles, JetBrains Mono for code" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); }
+    .fam { display: grid; grid-template-columns: 120px 1fr; gap: 6px 24px; align-items: end; padding: 24px 28px; border-top: 1px dashed var(--taste-line); }
+    .fam:first-child { border-top: 0; }
+    .aa { font-size: 88px; line-height: .8; }
+    .set { font-size: 13px; line-height: 20px; color: var(--taste-ink-soft); word-break: break-all; }
+    .w { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; font-size: 18px; }
+    .w span { font: 400 12px/16px var(--taste-sans); color: var(--taste-ink-soft); }
+  </style>
+  <div class="fam" style="font-family: var(--taste-sans)">
+    <div class="aa" style="font-weight:500">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="w" style="font-weight:500">Wallet pass <span>Inter 500 · names, sizes, buttons</span></div>
+    <div class="w" style="font-weight:400">Wallet pass <span>Inter 400 · lists, captions, values</span></div>
+  </div>
+  <div class="fam" style="font-family: var(--taste-title)">
+    <div class="aa" style="font-weight:500">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="w" style="font-weight:500">Share card <span>Plus Jakarta Sans 500 · page and panel titles</span></div>
+  </div>
+  <div class="fam" style="font-family: var(--taste-mono)">
+    <div class="aa">Aa</div>
+    <div class="set">ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789</div>
+    <div class="w">add dither wallet <span>JetBrains Mono 400 · install and import code</span></div>
+  </div>
+</template>
+
+<template id="type-scale" data-name="Type scale · title to caption, all small" data-w="640">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font-family: var(--taste-sans); }
+    .row { display: grid; grid-template-columns: 1fr 230px; align-items: baseline; gap: 24px; padding: 13px 28px; border-top: 1px dashed var(--taste-line); }
+    .row:first-child { border-top: 0; padding-top: 26px; }
+    .row:last-child { padding-bottom: 26px; }
+    .label { font-size: 12px; line-height: 16px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="row"><span style="font: 500 16px/20px var(--taste-title)">Wallet</span><span class="label">title · Jakarta 500 · 16/20 · 0</span></div>
+  <div class="row"><span style="font: 500 14px/20px var(--taste-sans)">knowme icons</span><span class="label">brand · Inter 500 · 14/20 · 0</span></div>
+  <div class="row"><span style="font: 400 14px/20px var(--taste-sans)">Sharing</span><span class="label">nav · Inter 400 · 14/20 · 0</span></div>
+  <div class="row"><span style="font: 400 12px/16px var(--taste-sans); color: var(--taste-ink-soft)">13 icons · one ink, dotted from the top left</span><span class="label">caption · Inter 400 · 12/16 · 0</span></div>
+  <div class="row"><span style="font: 500 12px/16px var(--taste-sans); letter-spacing: .05em; text-transform: uppercase; color: var(--taste-ink-soft)">Style</span><span class="label">section · Inter 500 · 12/16 · 0.05em caps</span></div>
+  <div class="row"><span style="font: 400 12px/19.5px var(--taste-mono)">import { DitherWalletIcon }</span><span class="label">code · JetBrains Mono 400 · 12/19.5</span></div>
+</template>
+
+<template id="signature" data-name="Signature · one icon inspected: dot-grid stage, size ramp, spec" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 12px/16px var(--taste-sans); }
+    .wrap { display: grid; grid-template-columns: 1fr 260px; gap: 20px; padding: 24px; }
+    .head { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; }
+    .badge { width: 36px; height: 36px; border: 1px dashed var(--taste-line); border-radius: 10px; display: grid; place-items: center; }
+    .head b { display: block; font: 500 16px/20px var(--taste-title); }
+    .head span { color: var(--taste-ink-soft); }
+    .stage { height: 300px; border: 1px dashed var(--taste-line); border-radius: var(--taste-radius);
+             background-image: radial-gradient(var(--taste-line) 1px, transparent 1px); background-size: 14px 14px;
+             display: grid; place-items: center; }
+    .side { display: grid; gap: 14px; align-content: start; }
+    .ramp { border: 1px dashed var(--taste-line); border-radius: var(--taste-radius); display: flex; justify-content: space-around; align-items: end; padding: 18px 10px 12px; }
+    .ramp div { display: grid; justify-items: center; gap: 8px; color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    .ramp i { color: var(--taste-ink); }
+    dl { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 8px; padding: 0 4px; }
+    dt { color: var(--taste-ink-soft); } dd { margin: 0; text-align: right; }
+    pre { margin: 0; padding: 12px 14px; border: 1px dashed var(--taste-line); border-radius: 10px; font: 12px/19.5px var(--taste-mono); white-space: pre; overflow: hidden; }
+    .k { color: #ff637e; } .s { color: #00d492; } .t { color: #50a2ff; } .n { color: #ffd230; }
+  </style>
+  <div class="wrap">
+    <div class="head"><div class="badge"><i data-icon="wallet" data-size="22"></i></div><div><b>Wallet</b><span>Dither · Cards</span></div></div>
+    <div class="stage"><i data-icon="wallet" data-size="168"></i></div>
+    <div class="side">
+      <div class="ramp">
+        <div><i data-icon="wallet" data-size="16"></i>16</div><div><i data-icon="wallet" data-size="24"></i>24</div>
+        <div><i data-icon="wallet" data-size="32"></i>32</div><div><i data-icon="wallet" data-size="48"></i>48</div>
+      </div>
+      <dl><dt>Grid</dt><dd>24 × 24</dd><dt>Stroke</dt><dd>1.5 round</dd><dt>Dither</dt><dd>Bayer 8×8</dd><dt>Dot</dt><dd>0.5 · 48 across</dd><dt>Light</dt><dd>Top left</dd><dt>Colour</dt><dd>Text colour</dd></dl>
+      <pre><span class="k">import</span> { <span class="t">DitherWalletIcon</span> } <span class="k">from</span>
+  <span class="s">"./DitherIcons"</span>
+
+&lt;<span class="t">DitherWalletIcon</span> <span class="n">size</span>={<span class="n">48</span>} /&gt;</pre>
+    </div>
+  </div>
+</template>
+<script>taste.setup('signature', (root) => window.dither.fill(root))</script>
+
+<template id="tile" data-name="Tile · icon tile rest, hover, selected and focus" data-w="600">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 12px/16px var(--taste-sans); }
+    .grid { display: grid; grid-template-columns: repeat(4, 110px); gap: 10px 14px; padding: 28px; justify-content: center; }
+    .label { color: var(--taste-ink-soft); text-align: center; }
+    button { all: unset; box-sizing: border-box; width: 110px; height: 110px; display: grid; place-items: center; cursor: pointer; color: var(--taste-ink);
+             border: 1px dashed var(--taste-line); border-radius: var(--taste-radius);
+             transition: color 150ms var(--taste-ease), border-color 150ms var(--taste-ease), box-shadow 150ms var(--taste-ease); }
+    button:hover, button.is-hover { border-color: var(--taste-line-hover); }
+    button.is-selected { border: 1px solid rgb(247 247 247 / .5); box-shadow: 0 0 0 2px rgb(247 247 247 / .15); }
+    button:focus-visible, button.is-focus { outline: 2px solid var(--taste-ink); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="grid">
+    <span class="label">rest</span><span class="label">hover</span><span class="label">selected</span><span class="label">focus</span>
+    <button type="button" aria-label="share"><i data-icon="share" data-size="48"></i></button>
+    <button type="button" class="is-hover" aria-label="share"><i data-icon="share" data-size="48"></i></button>
+    <button type="button" class="is-selected" aria-label="share"><i data-icon="share" data-size="48"></i></button>
+    <button type="button" class="is-focus" aria-label="share"><i data-icon="share" data-size="48"></i></button>
+  </div>
+</template>
+<script>taste.setup('tile', (root) => window.dither.fill(root))</script>
+
+<template id="anatomy" data-name="Anatomy · outline, clearance, halftone, together" data-w="680">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 12px/16px var(--taste-sans); }
+    .row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; padding: 28px; }
+    figure { margin: 0; display: grid; gap: 10px; justify-items: center; }
+    .box { width: 140px; height: 140px; border: 1px dashed var(--taste-line); border-radius: var(--taste-radius); display: grid; place-items: center; position: relative; }
+    .box .grid { position: absolute; inset: 14px; background-image: linear-gradient(var(--taste-line) 1px, transparent 1px), linear-gradient(90deg, var(--taste-line) 1px, transparent 1px); background-size: calc(112px / 24) calc(112px / 24); opacity: .35; border-radius: 4px; }
+    figcaption { color: var(--taste-ink-soft); text-align: center; }
+    .clear svg { color: var(--taste-ink-soft); }
+  </style>
+  <div class="row">
+    <figure><div class="box"><div class="grid"></div><i data-icon="mail" data-size="112" data-parts="strokes"></i></div><figcaption>outline · 1.5 round</figcaption></figure>
+    <figure><div class="box clear"><i class="halo" data-size="112"></i></div><figcaption>clearance · 1 clear of each line</figcaption></figure>
+    <figure><div class="box"><i data-icon="mail" data-size="112" data-parts="dots"></i></div><figcaption>halftone · dots, top-lit</figcaption></figure>
+    <figure><div class="box"><i data-icon="mail" data-size="112"></i></div><figcaption>together · one ink</figcaption></figure>
+  </div>
+</template>
+<script>
+  taste.setup('anatomy', (root) => {
+    window.dither.fill(root)
+    // The clearance: each line drawn 3.5 wide (2 × 1.75), faint, with the 1.5 line inside it.
+    const ic = window.DITHER.mail
+    const paths = ic.strokes.map((d) => `<path d="${d}"/>`).join('')
+    root.querySelector('.halo').innerHTML =
+      `<svg viewBox="0 0 24 24" width="112" height="112" fill="none" aria-hidden="true" style="display:block">` +
+      `<g stroke="currentColor" stroke-opacity=".28" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${paths}</g>` +
+      `<g stroke="#f2f2f2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`
+  })
+</script>
+
+<template id="halftone" data-name="Halftone · Bayer 8×8, light to shade" data-w="560">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 12px/16px var(--taste-sans); }
+    .wrap { padding: 28px; display: grid; grid-template-columns: auto 1fr; gap: 24px; align-items: center; }
+    .matrix { display: grid; grid-template-columns: repeat(8, 18px); gap: 2px; }
+    .matrix span { height: 18px; border-radius: 3px; background: var(--taste-ink); }
+    svg { display: block; width: 100%; height: auto; color: var(--taste-ink); }
+    .cap { display: flex; justify-content: space-between; color: var(--taste-ink-soft); margin-top: 10px; font-variant-numeric: tabular-nums; }
+  </style>
+  <div class="wrap">
+    <div class="matrix" aria-label="The 8 by 8 threshold matrix, lighter cells switch on first"></div>
+    <div><div class="ramp"></div><div class="cap"><span>8% · where the light lands</span><span>100% · deep shade</span></div></div>
+  </div>
+</template>
+<script>
+  taste.setup('halftone', (root) => {
+    let m = [[0]]
+    while (m.length < 8) { const n = m.length, o = Array.from({ length: n * 2 }, () => []); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = m[y][x] * 4; o[y][x] = v; o[y][x + n] = v + 2; o[y + n][x] = v + 3; o[y + n][x + n] = v + 1 } m = o }
+    root.querySelector('.matrix').innerHTML = m.flat().map((v) => `<span style="opacity:${(0.1 + 0.9 * v / 63).toFixed(2)}" title="${v}"></span>`).join('')
+    const W = 96, H = 16; let d = ''
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const cover = 0.08 + 0.92 * x / (W - 1); if (m[y % 8][x % 8] + 0.5 < cover * 64) d += `M${x} ${y}h1v1h-1Z` }
+    root.querySelector('.ramp').innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-label="A strip of dots going from sparse to solid"><path d="${d}" fill="currentColor" shape-rendering="crispEdges"/></svg>`
+  })
+</script>
+
+<template id="nav" data-name="List row · style nav, rest, hover and selected" data-w="300">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 14px/20px var(--taste-sans); }
+    .wrap { padding: 22px 12px; }
+    p { margin: 0 8px 10px; font: 500 12px/16px var(--taste-sans); letter-spacing: .05em; text-transform: uppercase; color: var(--taste-ink-soft); }
+    button { all: unset; box-sizing: border-box; width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 8px; cursor: pointer; color: var(--taste-ink-soft); transition: color 150ms var(--taste-ease), background-color 150ms var(--taste-ease); }
+    button:hover, button.is-hover { color: var(--taste-ink); }
+    button.is-selected { color: var(--taste-ink); background: var(--taste-fill); }
+    button:focus-visible { outline: 2px solid var(--taste-ink); outline-offset: 1px; }
+    .n { font: 400 12px/1 var(--taste-sans); padding: 3px 6px; border-radius: 6px; background: var(--taste-fill); color: var(--taste-ink-soft); font-variant-numeric: tabular-nums; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="wrap">
+    <p>Category</p>
+    <button type="button" class="is-selected">All <span class="n">13</span></button>
+    <button type="button">Cards <span class="n">3</span></button>
+    <button type="button" class="is-hover">Sharing <span class="n">4</span></button>
+    <button type="button">Contact <span class="n">3</span></button>
+    <button type="button">Insights <span class="n">3</span></button>
+  </div>
+</template>
+
+<template id="set" data-name="Layout · the knowme set at 48 in dashed tiles" data-w="720">
+  <style>
+    :host { display: block; background: var(--taste-ground); color: var(--taste-ink); font: 12px/16px var(--taste-sans); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, 86px); gap: 10px; padding: 24px; justify-content: center; }
+    figure { margin: 0; width: 86px; height: 86px; border: 1px dashed var(--taste-line); border-radius: var(--taste-radius); display: grid; place-items: center; }
+  </style>
+  <div class="grid"></div>
+</template>
+<script>
+  taste.setup('set', (root) => {
+    root.querySelector('.grid').innerHTML = Object.keys(window.DITHER).map((n) => `<figure title="${n}"><i data-icon="${n}" data-size="40"></i></figure>`).join('')
+    window.dither.fill(root)
+  })
+</script>
+
+<template id="application" data-name="Application · knowme share sheet, light mode" data-w="440">
+  <style>
+    :host { display: block; background: #e9e9e6; padding: 28px; font: 14px/20px var(--taste-sans); }
+    .sheet { background: var(--taste-paper); color: var(--taste-paper-ink); border-radius: var(--taste-radius); border: 1px dashed rgb(0 0 0 / .16); padding: 20px; }
+    .top { display: flex; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px dashed rgb(0 0 0 / .16); }
+    .tile { width: 52px; height: 52px; border-radius: 14px; border: 1px dashed rgb(0 0 0 / .16); display: grid; place-items: center; }
+    h3 { margin: 0; font: 500 16px/20px var(--taste-title); }
+    .top span { font-size: 12px; line-height: 16px; color: #6b6b6b; }
+    ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 2px; }
+    button { all: unset; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: 24px 1fr auto; gap: 12px; align-items: center; padding: 10px 10px; border-radius: 10px; cursor: pointer; transition: background-color 150ms var(--taste-ease); }
+    button:hover { background: rgb(11 11 11 / .04); }
+    button:focus-visible { outline: 2px solid var(--taste-paper-ink); outline-offset: 1px; }
+    small { font-size: 12px; color: #6b6b6b; }
+    @media (prefers-reduced-motion: reduce) { button { transition: none; } }
+  </style>
+  <div class="sheet">
+    <div class="top"><div class="tile"><i data-icon="card" data-size="32"></i></div><div><h3>Share your card</h3><span>Amira Okafor · Studio lead</span></div></div>
+    <ul>
+      <li><button type="button"><i data-icon="wallet" data-size="24"></i>Add to Apple Wallet<small>.pkpass</small></button></li>
+      <li><button type="button"><i data-icon="qr" data-size="24"></i>Show QR code<small>scan to save</small></button></li>
+      <li><button type="button"><i data-icon="share" data-size="24"></i>Share link<small>knowme.page/amira</small></button></li>
+      <li><button type="button"><i data-icon="mail" data-size="24"></i>Email the card<small>vCard attached</small></button></li>
+      <li><button type="button"><i data-icon="views" data-size="24"></i>Who looked<small>48 this week</small></button></li>
+    </ul>
+  </div>
+</template>
+<script>taste.setup('application', (root) => window.dither.fill(root))</script>
+</body>
+</html>

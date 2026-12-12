@@ -14,8 +14,8 @@ export function Wordmark({ color, markColor, className, title }: { color?: strin
   return <Raw svg={svg} className={`wordmark ${className ?? ''}`} />
 }
 
-export function Mark({ color, loose, className }: { color?: string; loose?: string; className?: string }) {
-  const svg = useMemo(() => mark({ color, loose }), [color, loose])
+export function Mark({ color, className }: { color?: string; className?: string }) {
+  const svg = useMemo(() => mark({ color }), [color])
   return <Raw svg={svg} className={`mark ${className ?? ''}`} />
 }
 

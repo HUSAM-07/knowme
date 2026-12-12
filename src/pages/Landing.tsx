@@ -3,9 +3,10 @@ import { Link } from '../router'
 import { Logo } from '../components/Logo'
 import { CardArt } from '../components/CardArt'
 import { HeroDemo } from '../hero/HeroDemo'
-import { Icon, Wordmark, Mark, PixelEdge, GlyphArt, Garden } from '../components/Brand'
+import { Wordmark, Mark, PixelEdge, GlyphArt, Garden } from '../components/Brand'
+import { DITHER_ICONS, type DitherIconName } from '../components/DitherIcons'
 import { useSession } from '../session'
-import { TEMPLATES, SAMPLE, type CardContent, type Design } from '../../shared/card'
+import { ACCENTS, ACCENT_IDS, SAMPLE, type CardContent, type Design } from '../../shared/card'
 
 const PEOPLE: CardContent[] = [
   SAMPLE,
@@ -15,17 +16,18 @@ const PEOPLE: CardContent[] = [
   { name: 'Kai Moreno', title: 'Chief Marketing Officer', company: 'Halo', phone: '+64 9 555 0188', email: 'kai@halo.co', website: 'halo.co' },
   { name: 'Sam Okafor', title: 'Creative Studio', company: 'Bigwave', tagline: 'Architecture, Branding, Editorial Design', website: 'bigwave.studio', bio: "Let's turn your ideas into waves." },
 ]
-const MARQUEE: { c: CardContent; d: Design; back?: boolean }[] = [
-  { c: PEOPLE[1]!, d: TEMPLATES[0]!.defaults },
-  { c: PEOPLE[2]!, d: TEMPLATES[1]!.defaults },
-  { c: PEOPLE[1]!, d: TEMPLATES[2]!.defaults, back: true },
-  { c: PEOPLE[3]!, d: TEMPLATES[3]!.defaults },
-  { c: PEOPLE[5]!, d: TEMPLATES[4]!.defaults },
-  { c: PEOPLE[4]!, d: TEMPLATES[5]!.defaults },
-  { c: PEOPLE[0]!, d: { ...TEMPLATES[1]!.defaults, bg: '#101418', accent: '#2F7BFF', accent2: '#7CE7FF' } },
-  { c: PEOPLE[5]!, d: TEMPLATES[4]!.defaults, back: true },
-  { c: PEOPLE[2]!, d: { ...TEMPLATES[2]!.defaults, accent: '#C6FF3D' } },
-  { c: PEOPLE[4]!, d: TEMPLATES[5]!.defaults, back: true },
+// One design across many people: the field colour and the person change, nothing else.
+const MARQUEE: { c: CardContent; d: Design }[] = [
+  { c: PEOPLE[1]!, d: { accent: 'cobalt', showQr: true } },
+  { c: PEOPLE[2]!, d: { accent: 'violet', showQr: true } },
+  { c: PEOPLE[1]!, d: { accent: 'cobalt', showQr: true } },
+  { c: PEOPLE[3]!, d: { accent: 'sky', showQr: true } },
+  { c: PEOPLE[5]!, d: { accent: 'violet', showQr: true } },
+  { c: PEOPLE[4]!, d: { accent: 'cobalt', showQr: true } },
+  { c: PEOPLE[0]!, d: { accent: 'sky', showQr: true } },
+  { c: PEOPLE[5]!, d: { accent: 'violet', showQr: true } },
+  { c: PEOPLE[0]!, d: { accent: 'cobalt', showQr: true } },
+  { c: PEOPLE[3]!, d: { accent: 'sky', showQr: true } },
 ]
 
 const CTA = ({ big, light, label = 'Make your card' }: { big?: boolean; light?: boolean; label?: string }) => {
@@ -34,9 +36,9 @@ const CTA = ({ big, light, label = 'Make your card' }: { big?: boolean; light?: 
 }
 
 const STEPS = [
-  { t: 'Fill in the basics', d: 'Name, title, a line about what you do, and where people should find you. Add links if you like; skip anything you do not want on the card.', tpl: 0 },
-  { t: 'Make it look like you', d: 'Start from six designs, then change every colour, typeface, pattern and corner until it feels like you.', tpl: 1 },
-  { t: 'Publish, then hand it over', d: 'Your card goes live at its own address with a QR code. One tap puts it in Apple Wallet, ready to show across a table or a hall.', tpl: 3 },
+  { t: 'Fill in the basics', d: 'Name, title, a line about what you do, and where people should find you. Add links if you like; skip anything you do not want on the card.' },
+  { t: 'Pick a colour', d: 'One clean card, set in a quiet serif on white. Choose cobalt, sky or violet for its edge. That is the whole design step.' },
+  { t: 'Publish, then hand it over', d: 'Your card goes live at its own address with a QR code. One tap puts it in Apple Wallet, ready to show across a table or a hall.' },
 ]
 
 function Steps() {
@@ -47,7 +49,6 @@ function Steps() {
     refs.current.forEach(r => r && io.observe(r))
     return () => io.disconnect()
   }, [])
-  const tpl = TEMPLATES[STEPS[on]!.tpl]!
   return (
     <div className="steps">
       <div className="steps-index">{STEPS.map((s, i) => <button key={s.t} data-on={on === i || undefined} onClick={() => refs.current[i]?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>{s.t}</button>)}</div>
@@ -61,8 +62,8 @@ function Steps() {
                 ))}
               </div>
             )}
-            {on > 0 && <div style={{ filter: 'drop-shadow(0 18px 26px rgba(0,0,30,.35))', transform: on === 2 ? 'rotate(-3deg)' : 'none', transition: 'transform .6s' }}><CardArt content={SAMPLE} design={on === 1 ? { ...tpl.defaults, bg: '#3B2A33', accent: '#E9C9D8', accent2: '#F8F7F4', template: 'aura' } : tpl.defaults} qrUrl="https://knowme.shipwith.si/q/ana" /></div>}
-            {on === 1 && <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>{['#0A1FCA', '#B7DCF7', '#B5E62E', '#111111', '#E9C9D8'].map(c => <i key={c} style={{ width: 28, height: 28, background: c, boxShadow: c === '#E9C9D8' ? '0 0 0 3px #FFFFFF' : 'inset 0 0 0 1px rgba(255,255,255,.4)' }} />)}</div>}
+            {on > 0 && <div style={{ filter: 'drop-shadow(0 18px 26px rgba(0,0,30,.35))', transform: on === 2 ? 'rotate(-3deg)' : 'none', transition: 'transform .6s' }}><CardArt content={SAMPLE} design={{ accent: on === 1 ? 'violet' : 'cobalt', showQr: true }} qrUrl="https://knowme.shipwith.si/q/ana" /></div>}
+            {on === 1 && <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>{ACCENT_IDS.map(k => <i key={k} style={{ width: 28, height: 28, background: ACCENTS[k].field, boxShadow: k === 'violet' ? '0 0 0 3px #FFFFFF' : 'inset 0 0 0 1px rgba(255,255,255,.4)' }} />)}</div>}
             {on === 2 && <div style={{ display: 'flex', justifyContent: 'center' }}><span className="btn wallet" style={{ pointerEvents: 'none', ['--c' as string]: '#0A1FCA' }}>Add to Apple Wallet <span className="arr">→</span></span></div>}
           </div>
         </div>
@@ -76,7 +77,7 @@ function Steps() {
 
 const SNIPPETS = {
   MCP: <><span className="c"># Claude, Cursor or any MCP client</span>{'\n'}{'{'}{'\n'}  <span className="s">"knowme"</span>: {'{'}{'\n'}    <span className="s">"url"</span>: <span className="s">"https://knowme.shipwith.si/mcp"</span>,{'\n'}    <span className="s">"headers"</span>: {'{'} <span className="s">"Authorization"</span>: <span className="s">"Bearer km_…"</span> {'}'}{'\n'}  {'}'}{'\n'}{'}'}{'\n\n'}<span className="c"># then just ask</span>{'\n'}<span className="p">›</span> Make me a card in the Aura style with my{'\n'}  LinkedIn, and point the QR at my Calendly.</>,
-  REST: <><span className="k">curl</span> -X POST https://knowme.shipwith.si/api/cards \{'\n'}  -H <span className="s">"Authorization: Bearer km_…"</span> \{'\n'}  -H <span className="s">"Content-Type: application/json"</span> \{'\n'}  -d <span className="s">'{'{'}"content": {'{'}"name": "Ana Ribeiro",{'\n'}        "title": "Product Designer"{'}'},{'\n'}       "design": {'{'}"template": "aura"{'}'}{'}'}'</span>{'\n\n'}<span className="c"># → urls.page, urls.qr_svg, urls.wallet</span></>,
+  REST: <><span className="k">curl</span> -X POST https://knowme.shipwith.si/api/cards \{'\n'}  -H <span className="s">"Authorization: Bearer km_…"</span> \{'\n'}  -H <span className="s">"Content-Type: application/json"</span> \{'\n'}  -d <span className="s">'{'{'}"content": {'{'}"name": "Ana Ribeiro",{'\n'}        "title": "Product Designer"{'}'},{'\n'}       "design": {'{'}"accent": "cobalt"{'}'}{'}'}'</span>{'\n\n'}<span className="c"># → urls.page, urls.qr_svg, urls.wallet</span></>,
   'llms.txt': <><span className="c"># knowme</span>{'\n'}<span className="c">&gt; Business cards that live in Apple Wallet.</span>{'\n\n'}<span className="k">## For agents: the fastest path</span>{'\n'}1. POST /api/auth/signup {'{'}…, <span className="s">"issue_token"</span>: true{'}'}{'\n'}2. POST /api/cards {'{'}<span className="s">"content"</span>, <span className="s">"design"</span>{'}'}{'\n'}3. Share urls.page{'\n\n'}<span className="k">## Public, no auth</span>{'\n'}/c/{'{'}slug{'}'}.json  /c/{'{'}slug{'}'}.vcf  /q/{'{'}slug{'}'}</>,
 }
 
@@ -91,9 +92,9 @@ function Terminal() {
 }
 
 const FAQ = [
-  ['Does the person I meet need an app?', 'No. They scan your QR with their phone camera and your card opens in the browser, with Save contact and Add to Wallet one tap away.'],
+  ['Does the person I meet need an app?', 'No. They scan your QR with their phone camera and your card opens in the browser, with Save contact one tap away.'],
   ['What does the QR code open?', 'Your choice. Either your knowme page (card, bio, links, contact) or any link you set, like a calendar or portfolio. The code itself never changes, so you can switch the destination after printing.'],
-  ['Can I print it?', 'Yes. Download the front and back as SVG; they are vector, so they print sharp at any size. The QR on the printed card stays live.'],
+  ['Can I print it?', 'Yes. Download the card as SVG; it is vector, so they print sharp at any size. The QR on the printed card stays live.'],
   ['Can my AI agent make the card for me?', 'Yes. knowme has a REST API, an OpenAPI spec, an MCP server and an llms.txt guide. Create a token in Settings and hand it to your agent.'],
   ['Will I know when people look?', 'Every Monday you get an email with views, QR scans and wallet adds for each card. The same numbers are on your dashboard.'],
   ['What does it cost?', 'Nothing while in beta.'],
@@ -119,7 +120,7 @@ export function Landing() {
       <section className="hero">
         <span className="eyebrow">Business cards for Apple Wallet</span>
         <h1 className="display">Be easy to know.</h1>
-        <p className="lede">One card with your name, your links and a QR code. It lives in their Wallet and never goes out of date.</p>
+        <p className="lede">One card with your name, your links and a QR code. It lives in your Wallet and never goes out of date.</p>
         <div className="ctas"><CTA big /><a className="btn lg ghost" href="#how">How it works</a></div>
         <div className="sub">Free in beta · Works with any phone camera · No app on their side</div>
         <div className="hero-garden">
@@ -133,7 +134,7 @@ export function Landing() {
         <div className="band-body" style={{ paddingTop: 30 }}>
           <div className="band-head">
             <h2 className="poster">Publish it. Watch it travel.</h2>
-            <p>Hit publish and your card is live with a QR. Someone scans it, adds you to Wallet, saves your contact. You see it all.</p>
+            <p>Hit publish and your card is live with a QR. Show it from your Wallet. Someone scans it and saves your contact. You see it all.</p>
           </div>
           <div className="hero-stage"><HeroDemo /></div>
         </div>
@@ -147,7 +148,7 @@ export function Landing() {
         <div className="qr-split">
           <div className="qr-tile a">
             <h3>Your knowme page</h3>
-            <p>Your card, a line about you, your links, and buttons to save your contact or add you to Wallet.</p>
+            <p>Your card, a line about you, your links, and a button to save your contact in one tap.</p>
             <GlyphArt scene="card" tone="sky" title="A business card drawn in glyph cells" />
             <div className="qr-flow"><span className="chip ink">Scan</span><span className="arrow" /><span className="chip">knowme.shipwith.si/c/ana</span></div>
           </div>
@@ -163,25 +164,25 @@ export function Landing() {
       <section className="stamps" aria-label="Why knowme">
         {[
           ['01', 'card', 'One card that stays', 'Change your title or your links and every copy updates. Nothing to reprint.'],
-          ['02', 'wallet', 'In their Wallet', 'One tap adds you to Apple Wallet, next to their boarding passes and tickets.'],
+          ['02', 'wallet', 'In your Wallet', 'Your card sits in Apple Wallet next to your boarding passes, one double-click away when someone asks.'],
           ['03', 'week', 'A quiet Monday note', 'Views, scans and saves for each card, once a week. Never a ping in between.'],
-        ].map(([n, i, t, d]) => (
+        ].map(([n, i, t, d]) => { const StampIcon = DITHER_ICONS[i as DitherIconName]; return (
           <div className="stamp" key={n}><div>
-            <div className="head"><Icon name={i as 'card'} size={36} /><span className="num">{n}</span></div>
+            <div className="head"><StampIcon size={48} /><span className="num">{n}</span></div>
             <h3>{t}</h3><p>{d}</p>
           </div></div>
-        ))}
+        ) })}
       </section>
 
       <section className="band cobalt" style={{ marginTop: 110 }}>
         <PixelEdge color="#0A1FCA" side="top" seed={5} />
         <div className="band-body">
           <div className="band-head">
-            <h2 className="display" style={{ fontSize: 'clamp(42px, 6vw, 76px)' }}>Six designs to start. Make it yours.</h2>
-            <p>Change every colour, typeface, pattern and corner. Front and back, ready for Wallet and print.</p>
+            <h2 className="display" style={{ fontSize: 'clamp(42px, 6vw, 76px)' }}>One card. Clean on purpose.</h2>
+            <p>Your name in a quiet serif, your details where people look for them, and an edge in the colour you pick. One side, ready for Wallet and print.</p>
           </div>
           <div className="marquee"><div className="marquee-track">
-            {marquee.map((m, i) => <CardArt key={i} className="marquee-card" content={m.c} design={m.d} side={m.back ? 'back' : 'front'} qrUrl={`https://knowme.shipwith.si/q/${i}`} />)}
+            {marquee.map((m, i) => <CardArt key={i} className="marquee-card" content={m.c} design={m.d} qrUrl={`https://knowme.shipwith.si/q/${i}`} />)}
           </div></div>
         </div>
         <PixelEdge color="#0A1FCA" side="bottom" seed={17} />
@@ -189,7 +190,7 @@ export function Landing() {
 
       <section className="section" id="how">
         <div className="center"><span className="eyebrow">How it works</span></div>
-        <h2>From blank to in their Wallet.</h2>
+        <h2>From blank to in your Wallet.</h2>
         <p className="lede">Three steps, about two minutes, no design skills needed.</p>
         <Steps />
       </section>
@@ -220,7 +221,7 @@ export function Landing() {
       <section className="band violet final">
         <PixelEdge color="#9C74CF" side="top" seed={29} />
         <div className="band-body">
-          <Mark color="#FFFFFF" loose="#B5E62E" className="final-mark" />
+          <Mark color="#FFFFFF" className="final-mark" />
           <h2 className="display">Meet once. Stay easy to find.</h2>
           <CTA big light />
           <GlyphArt scene="bloom" tone="onColor" cols={34} rows={26} className="final-bloom" title="A bloom drawn in glyph cells" />
@@ -229,7 +230,7 @@ export function Landing() {
       <footer className="foot">
         <Wordmark />
         <span>© {new Date().getFullYear()} knowme · a shipwith.si product</span>
-        <nav><a href="/llms.txt">llms.txt</a><a href="/openapi.json">API</a><Link to="/login">Sign in</Link></nav>
+        <nav><a href="/llms.txt">llms.txt</a><a href="/openapi.json">API</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><Link to="/login">Sign in</Link></nav>
       </footer>
     </>
   )

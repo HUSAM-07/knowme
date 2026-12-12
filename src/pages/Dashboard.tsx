@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { api, type Card, type Stats } from '../api'
 import { Link } from '../router'
-import { CardArt } from '../components/CardArt'
 import { useSession } from '../session'
 import { GlyphArt } from '../components/Brand'
+import { WalletStack } from '../components/WalletStack'
+import { loadNewDraft } from './Editor'
 
 export function Dashboard() {
   const { user } = useSession()
@@ -16,6 +17,7 @@ export function Dashboard() {
     })
   }, [])
   const first = user?.name?.split(' ')[0]
+  const unsaved = user ? loadNewDraft(user.id) : null
   return (
     <>
       <div className="page-head">
@@ -30,33 +32,16 @@ export function Dashboard() {
           <GlyphArt scene="card" tone="sky" title="A business card drawn in glyph cells" />
           <h2>No cards yet.</h2>
           <p style={{ color: 'var(--muted)', margin: '0 auto 24px', maxWidth: '44ch' }}>Pick a design, add your details, and it is live with a QR code and an Apple Wallet pass.</p>
-          <Link to="/app/new" className="btn lg">Make your first card <span className="arr">→</span></Link>
+          <Link to="/app/new" className="btn lg">{unsaved ? 'Finish your card' : 'Make your first card'} <span className="arr">→</span></Link>
         </div>
       ) : (
-        <div className="grid-cards">
-          {cards.map(c => {
-            const s = stats[c.id]?.totals
-            return (
-              <Link key={c.id} to={`/app/cards/${c.id}`} className="card-tile">
-                <CardArt className="card-art" content={c.content} design={c.design} qrUrl={c.urls.qr_target} />
-                <div className="tile-meta">
-                  <div>
-                    <b>{c.content.name}</b>
-                    <small>/c/{c.slug}{c.mode === 'link' ? ' · QR redirects' : ''}</small>
-                  </div>
-                  <span className={`pill ${c.published ? 'on' : ''}`}>{c.published ? 'Live' : 'Draft'}</span>
-                </div>
-                <div className="stat-row">
-                  <span><b>{s?.view ?? '–'}</b>views</span>
-                  <span><b>{s?.scan ?? '–'}</b>scans</span>
-                  <span><b>{s?.wallet ?? '–'}</b>wallet</span>
-                  <span style={{ marginLeft: 'auto' }}>last 7 days</span>
-                </div>
-              </Link>
-            )
-          })}
-          <Link to="/app/new" className="card-tile new"><GlyphArt scene="bloom" cols={24} rows={20} />Make another card →</Link>
-        </div>
+        <>
+          <WalletStack cards={[...cards].reverse()} stats={stats} />
+          <div className="stack-foot">
+            {unsaved && <Link to="/app/new" className="btn ghost">Finish {unsaved.content.name ? `“${unsaved.content.name}”` : 'your unsaved card'} <span className="arr">→</span></Link>}
+            <Link to="/app/new" className="btn ghost">Make another card <span className="arr">→</span></Link>
+          </div>
+        </>
       )}
     </>
   )

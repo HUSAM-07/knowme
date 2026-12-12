@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Stage, type Act } from '../kit'
 import { Morph } from './Morph'
 import { CardArt } from '../components/CardArt'
-import { qrGroup, SAMPLE, templateById } from '../../shared/card'
+import { qrGroup, SAMPLE, DEFAULT_DESIGN } from '../../shared/card'
 import './hero.css'
 
 // Hero: a card gets published and lands in Wallet, told the way the reference
@@ -71,7 +71,7 @@ function TileA({ s }: { s: S }) {
       {s.a === 0 ? (
         <div className="hd-pad hd-col">
           <div className="hd-head"><span>Your card</span><span className="dim">knowme</span></div>
-          <div className="hd-cardart"><CardArt content={SAMPLE} design={templateById('aura').defaults} qrUrl="https://knowme.shipwith.si/q/ana" /></div>
+          <div className="hd-cardart"><CardArt content={SAMPLE} design={DEFAULT_DESIGN} qrUrl="https://knowme.shipwith.si/q/ana" /></div>
           <div className="hd-who"><b>Ana Ribeiro</b><span>Product Designer</span></div>
           <button className="hd-btn light" data-pressed={s.press === 'a' || undefined}>Add to Wallet</button>
         </div>
@@ -101,7 +101,7 @@ function TileB({ s }: { s: S }) {
           <div className="hd-head"><span>Publish card</span><span className="dim">knowme</span></div>
           <div className="hd-big"><span className="doto">c/ana</span><small>ready</small></div>
           <div className="hd-well">
-            <div className="hd-row"><span>Template</span><b>Aura</b></div>
+            <div className="hd-row"><span>Colour</span><b>Cobalt</b></div>
             <div className="hd-row"><span>QR opens</span><b>My page</b></div>
             <div className="hd-row"><span>Apple Wallet</span><b>Pass ready</b></div>
           </div>
