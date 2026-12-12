@@ -58,8 +58,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,"Helveti
 main{position:relative;max-width:560px;margin:0 auto;padding:0 0 40px}
 .tile{background:var(--tile);padding:clamp(22px,7vw,40px) clamp(18px,6vw,34px) 18px}
 .edge svg,.fedge svg{display:block;width:100%;height:auto}.edge{margin-top:-1px;color:var(--tile)}
-.face{aspect-ratio:1200/480;filter:drop-shadow(0 16px 24px rgba(10,31,80,.3)) drop-shadow(0 2px 4px rgba(0,0,0,.1))}
-.face svg{width:100%;height:100%;display:block}
+.face{filter:drop-shadow(0 16px 24px rgba(10,31,80,.3)) drop-shadow(0 2px 4px rgba(0,0,0,.1))}
+.face svg{width:100%;height:auto;display:block}.face[data-layout=portrait]{width:62%;margin:0 auto}
 .body{padding:0 18px}
 .who{padding:14px 0 4px}
 h1{font:300 clamp(42px,12vw,60px)/.95 Newsreader,"Times New Roman",serif;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
@@ -91,7 +91,7 @@ footer b{display:block;font:300 34px/1 Newsreader,serif;letter-spacing:-.02em;fo
 footer small{display:block;font:500 11px/1 Inter,sans-serif;letter-spacing:.04em;text-transform:uppercase;margin-top:14px}
 </style></head><body><main>
 <div class="tile">
-<div class="face">${art}</div>
+<div class="face" data-layout="${d.layout}">${art}</div>
 </div>
 <div class="edge">${pixelEdge({ cols: 16, rows: 2, color: 'currentColor', side: 'bottom', seed: card.slug.length * 7 + 3 })}</div>
 <div class="body">

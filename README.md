@@ -3,7 +3,7 @@
 Business cards that live in Apple Wallet. Live at https://knowme.shipwith.si.
 
 - Cloudflare Worker (Hono) + React SPA via `@cloudflare/vite-plugin`, D1 for data, Email Sending for the Monday digest, Rate Limiting for auth.
-- Two card designs, Field and Ticket (a long horizontal card, the QR large at the right; cobalt, sky or violet) in `shared/card.ts`. One renderer feeds the editor, public pages, `/c/:slug/card.svg` and agents.
+- Four card designs in `shared/card.ts`: Classic (white paper, a cobalt, sky or violet pixel-edged field), Field and Ticket (long, the QR large at the right) and Portrait (shaped like a Wallet pass). Text is laid out by measured width (`shared/measure.ts`, metrics from `scripts/gen-metrics.mjs`), so it never runs under the QR. One renderer feeds the editor, public pages, `/c/:slug/card.svg` and agents.
 - Agents: `/llms.txt`, `/openapi.json`, MCP at `/mcp` (Bearer `km_…` tokens from Settings or `POST /api/auth/login {issue_token:true}`).
 
 ## Run

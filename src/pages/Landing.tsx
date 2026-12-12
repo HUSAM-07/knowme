@@ -17,12 +17,19 @@ const PEOPLE: CardContent[] = [
   { name: 'Kai Moreno', title: 'Chief Marketing Officer', company: 'Halo', phone: '+64 9 555 0188', email: 'kai@halo.co', website: 'halo.co' },
   { name: 'Sam Okafor', title: 'Creative Studio', company: 'Bigwave', tagline: 'Architecture, Branding, Editorial Design', website: 'bigwave.studio', bio: "Let's turn your ideas into waves." },
 ]
-// Two designs across many people. The band behind them is cobalt, so a Field card there is sky or
-// violet (a cobalt one would vanish into it); a Ticket's cream body stands out in any colour.
-const MARQUEE: { c: CardContent; d: Design }[] = ([
-  [1, 'field', 'sky'], [2, 'ticket', 'violet'], [3, 'field', 'violet'], [5, 'ticket', 'cobalt'], [4, 'field', 'sky'],
-  [0, 'ticket', 'sky'], [5, 'field', 'violet'], [1, 'ticket', 'cobalt'], [0, 'field', 'sky'], [3, 'ticket', 'violet'],
-] as const).map(([i, layout, accent]) => ({ c: PEOPLE[i]!, d: { layout, accent, showQr: true } }))
+// One design across many people: the field colour and the person change, nothing else.
+const MARQUEE: { c: CardContent; d: Design }[] = [
+  { c: PEOPLE[1]!, d: { layout: 'classic', accent: 'cobalt', showQr: true } },
+  { c: PEOPLE[2]!, d: { layout: 'classic', accent: 'violet', showQr: true } },
+  { c: PEOPLE[1]!, d: { layout: 'classic', accent: 'cobalt', showQr: true } },
+  { c: PEOPLE[3]!, d: { layout: 'classic', accent: 'sky', showQr: true } },
+  { c: PEOPLE[5]!, d: { layout: 'classic', accent: 'violet', showQr: true } },
+  { c: PEOPLE[4]!, d: { layout: 'classic', accent: 'cobalt', showQr: true } },
+  { c: PEOPLE[0]!, d: { layout: 'classic', accent: 'sky', showQr: true } },
+  { c: PEOPLE[5]!, d: { layout: 'classic', accent: 'violet', showQr: true } },
+  { c: PEOPLE[0]!, d: { layout: 'classic', accent: 'cobalt', showQr: true } },
+  { c: PEOPLE[3]!, d: { layout: 'classic', accent: 'sky', showQr: true } },
+]
 
 // The primary action depends on who is looking: a stranger makes a card, someone signed in
 // without one creates their first, and someone with cards goes back to them.
@@ -48,7 +55,7 @@ const CTA = ({ next, big, light }: { next: Next; big?: boolean; light?: boolean 
 
 const STEPS = [
   { t: 'Fill in the basics', d: 'Name, title, a line about what you do, and where people should find you. Add links if you like; skip anything you do not want on the card.' },
-  { t: 'Pick a design', d: 'Field is one colour edge to edge; Ticket is paper with a stub for the code. Choose cobalt, sky or violet. That is the whole design step.' },
+  { t: 'Pick a colour', d: 'One clean card, set in a quiet serif on white. Choose cobalt, sky or violet for its edge. That is the whole design step.' },
   { t: 'Publish, then hand it over', d: 'Your card goes live at its own address with a QR code. One tap puts it in Apple Wallet, ready to show across a table or a hall.' },
 ]
 
@@ -73,7 +80,7 @@ function Steps() {
                 ))}
               </div>
             )}
-            {on > 0 && <div style={{ filter: 'drop-shadow(0 18px 26px rgba(0,0,30,.35))', transform: on === 2 ? 'rotate(-3deg)' : 'none', transition: 'transform .6s' }}><CardArt content={SAMPLE} design={{ layout: on === 2 ? 'ticket' : 'field', accent: on === 1 ? 'violet' : 'cobalt', showQr: true }} qrUrl="https://knowme.shipwith.si/q/ana" /></div>}
+            {on > 0 && <div style={{ filter: 'drop-shadow(0 18px 26px rgba(0,0,30,.35))', transform: on === 2 ? 'rotate(-3deg)' : 'none', transition: 'transform .6s' }}><CardArt content={SAMPLE} design={{ layout: 'classic', accent: on === 1 ? 'violet' : 'cobalt', showQr: true }} qrUrl="https://knowme.shipwith.si/q/ana" /></div>}
             {on === 1 && <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>{ACCENT_IDS.map(k => <i key={k} style={{ width: 28, height: 28, background: ACCENTS[k].field, boxShadow: k === 'violet' ? '0 0 0 3px #FFFFFF' : 'inset 0 0 0 1px rgba(255,255,255,.4)' }} />)}</div>}
             {on === 2 && <div style={{ display: 'flex', justifyContent: 'center' }}><span className="btn wallet" style={{ pointerEvents: 'none', ['--c' as string]: '#0A1FCA' }}>Add to Apple Wallet <span className="arr">→</span></span></div>}
           </div>
@@ -193,7 +200,7 @@ export function Landing() {
         <div className="band-body">
           <div className="band-head">
             <h2 className="display" style={{ fontSize: 'clamp(42px, 6vw, 76px)' }}>One card. Clean on purpose.</h2>
-            <p>Long and simple, with the QR up front, because it is held out for the few seconds a scan takes. Two designs, three colours, ready for Wallet and print.</p>
+            <p>Your name in a quiet serif, your details where people look for them, and an edge in the colour you pick. One side, ready for Wallet and print.</p>
           </div>
           <div className="marquee"><div className="marquee-track">
             {marquee.map((m, i) => <CardArt key={i} className="marquee-card" content={m.c} design={m.d} qrUrl={`https://knowme.shipwith.si/q/${i}`} />)}

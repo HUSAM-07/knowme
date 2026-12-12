@@ -19,9 +19,9 @@ const contentSchema = {
 }
 const designSchema = {
   type: 'object',
-  description: 'knowme has two card designs, both a long horizontal card with the QR large at the right. field: one colour edge to edge, the code on a white plate. ticket: a cream body with a colour band, and an ink stub that holds the code. You choose the design, the field colour and whether it shows the QR.',
+  description: 'knowme has four card designs. classic: white paper, a colour field crumbling along the top, the QR at the left. field: long, one colour edge to edge, the code on a white plate at the right. ticket: long, a cream body with a colour band and an ink stub that holds the code. portrait: tall, shaped like a Wallet pass, the code at the foot. You choose the design, the field colour and whether it shows the QR.',
   properties: {
-    layout: { type: 'string', enum: [...LAYOUT_IDS], description: 'Card design. Default field.' },
+    layout: { type: 'string', enum: [...LAYOUT_IDS], description: 'Card design. Default classic.' },
     accent: { type: 'string', enum: [...ACCENT_IDS], description: 'Field colour. Default cobalt.' },
     showQr: { type: 'boolean', description: 'QR code on the card. Default true.' },
   },

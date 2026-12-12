@@ -38,11 +38,13 @@ Base URL: ${origin}
 
 ## Design vocabulary
 
-Two card designs, both a long horizontal card with the QR large at the right:
-"field" is one colour edge to edge with the code on a white plate; "ticket" is a cream body with a
-colour band and an ink stub that holds the code.
+Four card designs:
+- "classic": white paper, the name in Inter Tight, a colour field crumbling along the top, the QR at the left.
+- "field": long (1200x480), one colour edge to edge, the code on a white plate at the right.
+- "ticket": long, a cream body with a colour band, and an ink stub that holds the code.
+- "portrait": tall (640x900), shaped like a Wallet pass, the code on a plate at the foot.
 
-- layout: ${LAYOUT_IDS.join(', ')} (default field)
+- layout: ${LAYOUT_IDS.join(', ')} (default classic)
 - accent: ${ACCENT_IDS.join(', ')} (the field colour; default cobalt)
 - showQr: boolean (QR code on the card; default true)
 
